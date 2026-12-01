@@ -486,9 +486,9 @@ function setTree(t){
   const walk = n => { n.kids.forEach(walk); };  // 순서: 폴더 안 곡 → 하위 폴더
   const flat = n => [...n.songs, ...n.kids.flatMap(flat)];
   ALL = flat(ROOT); walk(ROOT);
-  // 최근 신곡 묶음(11-26 회장 "최근 묶음 기준… 글자 오른쪽에 흰 점"): 매일 05:00 예약 받기로 올라온 곡 중 가장 최근 묶음.
-  // OneDrive에 올라온 시각(c)이 한국 시각 04:30~07:30인 곡 중 가장 늦은 시각에서 90분 안 — 다음 날 새 묶음이 오면 바뀜, 일요일에 분류 폴더로 옮겨도 시각은 그대로라 점이 남음
-  const am = c => { const d = new Date(c + 9 * 36e5), h = d.getUTCHours() + d.getUTCMinutes() / 60; return h >= 4.5 && h < 7.5; };
+  // 최근 신곡 묶음(11-26 회장 "최근 묶음 기준… 글자 오른쪽에 흰 점"): 매일 새벽 예약 받기로 올라온 곡 중 가장 최근 묶음.
+  // OneDrive에 올라온 시각(c)이 한국 시각 03:00~07:30인 곡 중(12-02 예약을 03:30으로 당겨 04:30 → 03:00) 가장 늦은 시각에서 90분 안 — 다음 날 새 묶음이 오면 바뀜, 일요일에 분류 폴더로 옮겨도 시각은 그대로라 점이 남음
+  const am = c => { const d = new Date(c + 9 * 36e5), h = d.getUTCHours() + d.getUTCMinutes() / 60; return h >= 3 && h < 7.5; };
   const last = Math.max(0, ...ALL.filter(x => x.c && am(x.c)).map(x => x.c));
   FRESH = new Set(last ? ALL.filter(x => x.c && am(x.c) && last - x.c < 90 * 6e4).map(x => x.id) : []);
 }
@@ -552,12 +552,20 @@ async function streamUrl(s){
 }
 // 다음 곡 미리 준비(11-17 '시작 전 1~2초 딜레이'): 다음 곡 주소를 미리 받아 두고 그 서버에 미리 연결
 let shufNext = -1;
+// 섞어 듣기는 목록을 한 바퀴 다 돌 때까지 겹치지 않게(12-02 회장): 이 목록에서 들은 곡 id를 모아 두고 안 들은 곡에서만 뽑음, 다 들으면 새 바퀴
+let heardKey = "", heardSet = new Set();
+function heard(){ const k = qName + "|" + queue.length; if(k !== heardKey){ heardKey = k; heardSet = new Set(); } return heardSet; }
+function shufPick(){
+  const h = heard(); let c = queue.map((s, i) => i).filter(i => i !== cur && !h.has(queue[i].id));
+  if(!c.length){ h.clear(); if(song()) h.add(song().id); c = queue.map((s, i) => i).filter(i => i !== cur); }
+  return c[Math.floor(Math.random() * c.length)];
+}
 const preconn = new Set();
 async function prefetchNext(){
   if(!queue.length) return;
   const cid = song()?.id, my = ++preSeq;
   const nf = !shuf && nextFolder();
-  const n = shuf && queue.length > 1 ? (shufNext = (() => { let k; do k = Math.floor(Math.random() * queue.length); while(k === cur); return k; })())
+  const n = shuf && queue.length > 1 ? (shufNext = shufPick())
                                      : (cur + 1) % queue.length;
   const t = nf ? nf.songs[0] : queue[n];
   try {
@@ -661,7 +669,7 @@ function saveState(){
 let startSeq = 0;
 async function start(i, autoplay = true){
   saveState(); const my = ++startSeq, t0 = Date.now(), w = why; why = "u";
-  cur = i; const s = song(); if(!s) return;
+  cur = i; const s = song(); if(!s) return; heard().add(s.id);
   const pn = preSt; preWant = null; preAbort?.abort(); preSeq++; preSt = ""; preTry = 0;  // 받으려던·받던 다음 곡은 그만(곡이 바뀜). pn = 직전 곡의 미리 받기 상태(기록의 n 칸)
   if(autoplay){ soundAt = Date.now(); keepOn(); }  // await보다 앞(손가락 터치 안)
   loading = true;
@@ -738,7 +746,7 @@ function hSwipe(el, target, skip){
 }
 function go(d){
   if(!queue.length) return;
-  if(shuf && d > 0 && queue.length > 1){ let n = shufNext; if(n < 0 || n === cur || n >= queue.length){ do n = Math.floor(Math.random() * queue.length); while(n === cur); } shufNext = -1; return start(n); }
+  if(shuf && d > 0 && queue.length > 1){ let n = shufNext; if(n < 0 || n === cur || n >= queue.length || heard().has(queue[n].id)) n = shufPick(); shufNext = -1; return start(n); }
   const nf = !shuf && adjFolder(d > 0 ? 1 : -1);
   if(nf){ queue = nf.songs; qName = nf.path || ""; return start(d > 0 ? 0 : nf.songs.length - 1); }
   start((cur + d + queue.length) % queue.length);
