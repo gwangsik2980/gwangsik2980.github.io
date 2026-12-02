@@ -774,17 +774,20 @@ audio.addEventListener("timeupdate", () => {
 audio.addEventListener("ended", () => { if(Date.now() - earlyAt < 3000) return;  // 미리 넘겼는데 끝남이 겹쳐 온 것 — 두 곡 넘어가지 않게
   rep === 2 ? (audio.currentTime = 0, audio.play()) : (why = "e", go(1)); });
 audio.addEventListener("error", () => { if(audio.src) { urlsAt = 0; keepOff(); if(diagCur){ diagCur.er = "m" + (audio.error?.code || 0); diagSave(); } toast("곡을 불러오지 못했어요 — 다시 눌러 주세요"); } });
-// 표지 주소: 곡마다 한 번만 OneDrive에 물어봄(표지가 없으면 그림 주소가 깨져서 음표가 그대로 보임)
-const covers = {};
+// 표지 주소: 받으면 곡마다 한 번만. 못 받으면(표지를 막 바꿔 OneDrive가 미리보기를 아직 못 만든 때, 12-03 회장) 1분 뒤 다시 물음
+const covers = {}, coverMiss = {};
+let coverTimer = 0;
 async function coverOf(s){
-  if(s.id in covers) return covers[s.id];
-  covers[s.id] = "";
-  try { const th = await graph(`/me/drive/items/${s.id}/thumbnails?select=large`); covers[s.id] = th.value?.[0]?.large?.url || ""; } catch {}
-  return covers[s.id];
+  if(covers[s.id]) return covers[s.id];
+  if(Date.now() - (coverMiss[s.id] || 0) < 60e3) return "";
+  coverMiss[s.id] = Date.now();
+  try { const u = (await graph(`/me/drive/items/${s.id}/thumbnails?select=large`)).value?.[0]?.large?.url; if(u){ covers[s.id] = u; delete coverMiss[s.id]; } } catch {}
+  return covers[s.id] || "";
 }
 async function paintCover(){
   const s = song(); if(!s) return;
-  const u = await coverOf(s); if(song() !== s || !u) return;
+  const u = await coverOf(s); if(song() !== s) return;
+  if(!u){ clearTimeout(coverTimer); coverTimer = setTimeout(() => { if(song() === s) paintCover(); }, 61e3); return; }
   document.querySelectorAll(".art.cv").forEach(el => { if(el.querySelector("img")?.dataset.id === s.id) return;
     el.querySelector("img")?.remove(); el.classList.remove("has");
     const i = new Image(); i.alt = ""; i.dataset.id = s.id; i.onload = () => el.classList.add("has"); i.onerror = () => i.remove(); i.src = u; el.append(i); });
