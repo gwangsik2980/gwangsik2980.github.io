@@ -706,7 +706,7 @@ const topsOf = () => [...ROOT.kids.filter(n => n.name === "신곡"), ...ROOT.kid
 function adjFolder(d){
   if((d > 0 ? cur < queue.length - 1 : cur > 0) || qName === LIKES || qName === CHECK || rep === 1) return null;  // 목록 반복이면 그 목록 안에서만
   const g = [], walk = n => { n.kids.forEach(walk); if(n.songs.length) g.push(n); };  // 화면과 같은 순서: 하위 폴더 → 그 폴더 곡
-  topsOf().filter(n => n.name !== "모음집").forEach(walk); if(ROOT.songs.length) g.push(ROOT);
+  topsOf().filter(n => !LAST.includes(n.name)).forEach(walk);  // 아이폰 녹음도 순환에서 뺌(12-02 회장) if(ROOT.songs.length) g.push(ROOT);
   if(!g.length) return null;
   const k = g.findIndex(n => (n.path || "") === (song()?.path ?? ""));
   return k < 0 ? g[d > 0 ? 0 : g.length - 1] : g[(k + d + g.length) % g.length];
