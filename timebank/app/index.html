@@ -1280,7 +1280,7 @@ $('shareB').onclick = () => { if (!STORE_URL) return toast(T().soon); if (naviga
 $('revB').onclick = () => { if (!STORE_ID) return toast(T().soon); location.href = `itms-apps://apps.apple.com/app/id${STORE_ID}?action=write-review`; };
 $('mailB').onclick = () => { location.href = `mailto:kgs2980@gmail.com?subject=${encodeURIComponent(APP_NAME)}`; };
 const MS_ID = '9PM3RG7Z6G34', MS_URL = MS_ID ? `https://apps.microsoft.com/detail/${MS_ID}` : '';
-$('wShareB').onclick = () => { if (!MS_URL) return toast(T().soon); if (navigator.share) navigator.share({ title: APP_NAME, url: MS_URL }).catch(() => {}); };
+$('wShareB').onclick = () => { if (!MS_URL) return toast(T().soon); if (navigator.share) navigator.share({ title: APP_NAME, url: MS_URL }).catch(() => {}); else window.open(MS_URL, '_blank'); };
 $('wRevB').onclick = () => { if (!MS_ID) return toast(T().soon); location.href = `ms-windows-store://review/?ProductId=${MS_ID}`; };
 $('wFbB').onclick = () => $('mailB').click();
 function dlFile(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
