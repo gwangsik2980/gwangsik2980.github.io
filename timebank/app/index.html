@@ -205,8 +205,6 @@ html:not(.tmok) .tmrow,html:not(.tmok) .live,html:not(.tmok) .chiprow{opacity:0}
 .gpulse.draw{animation:gpulse 1.2s ease-out 1.85s}
 @keyframes gpulse{from{r:7px;opacity:.6;stroke-width:2px}to{r:28px;opacity:0;stroke-width:.6px}}
 .ggrid.draw{animation:gfade .9s ease-out both}
-.gstart{fill:none}.gstart.draw{animation:gfade .9s ease-out .6s both}
-@media (prefers-reduced-motion:reduce){.gstart.draw{animation:none}}
 @keyframes gfade{from{opacity:0}to{opacity:1}}
 .glab{font-size:10.5px;fill:var(--sb);font-variant-numeric:tabular-nums}
 .ghov{opacity:0;transition:opacity .2s}
@@ -1083,8 +1081,8 @@ function bk(kind, n, shift = 0, now = Date.now()) {
 const CPS = { w: ['w', 'd', 7], m: ['m', 'd', 30], y: ['y', 'm', 12] };
 let CP = 'w', chartKey = '', CB = [], CX = [], CY = [];
 function renderChart(force) {
-  const [, kind, n] = CPS[CP], title = T().cp[CP][1], B = bk(kind, n), P = bk(kind, n, n), c = curNow();
-  const sum = B.reduce((s, b) => s + b.a, 0), prev = P.reduce((s, b) => s + b.a, 0);
+  const [, kind, n0] = CPS[CP], n = CP === 'm' ? n0 + 1 : n0, title = T().cp[CP][1], B = bk(kind, n), P = bk(kind, n0, n0), c = curNow();
+  const sum = B.slice(-n0).reduce((s, b) => s + b.a, 0), prev = P.reduce((s, b) => s + b.a, 0);
   const key = [CP + D.lang, c, $('gplot').clientWidth, $('gplot').clientHeight, ...B.map(b => b.a.toFixed(2))].join('|');
   let animate = force || key.split('|').slice(0, 2).join() !== chartKey.split('|').slice(0, 2).join() || key.split('|').slice(4).join() !== chartKey.split('|').slice(4).join();
   if (!animate && performance.now() - (renderChart._t || -1e9) < 1200) animate = true; if (animate) renderChart._t = performance.now();
@@ -1116,8 +1114,10 @@ function drawPlot(B, animate) {
   const kmax = Math.max(2, Math.floor((x1 - x0) / 52) + 1), li = [];
   let st = n <= 7 ? 1 : Math.ceil((n - 1) / (kmax - 1));
   for (; st < n - 1; st++) { let g = true; for (let i = n - 1; i - st >= 0; i -= st) if (!ok(i - st, i)) { g = false; break; } if (g) break; }
+  if (n === 31) st = [5, 6, 10, 15, 30].find(k => { for (let i = n - 1; i - k >= 0; i -= k) if (!ok(i - k, i)) return false; return true; });
   for (let i = n - 1; i >= 0; i -= st) li.unshift(i);
-  const lab = li.map(i => `<text class="glab" x="${lx(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${B[i].l}</text>`).join('');
+  const up = []; if (n === 12) { li.length = 0; const all = B.slice(1).every((_, i) => ok(i, i + 1)); for (let i = 0; i < n; i++) (all || (new Date(B[i].s - DOff()).getMonth() + 1) % 2 ? li : up).push(i); }
+  const lab = li.map(i => `<text class="glab" x="${lx(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${B[i].l}</text>`).join('') + up.map(i => `<text class="glab" x="${lx(i).toFixed(1)}" y="14" text-anchor="middle">${B[i].l}</text>`).join('');
   const dr = animate ? ' draw' : '';
   box.querySelector('svg')?.remove();
   box.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 ${W} ${H}">
@@ -1128,7 +1128,6 @@ function drawPlot(B, animate) {
       <radialGradient id="gDG"><stop offset="0" style="stop-color:var(--k);stop-opacity:.42"/><stop offset=".5" style="stop-color:var(--k);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--k);stop-opacity:0"/></radialGradient>
     </defs>
     <path class="ggrid${dr}" d="${grid}" stroke="var(--tx)" stroke-opacity=".09" stroke-width="1" mask="url(#gMK)"/>
-    ${li[0] > 0 ? `<g class="gstart${dr}"><path d="M${x0} ${yv[0].toFixed(1)}V${H - 15}" stroke="var(--tx)" stroke-opacity=".3" stroke-width="1" stroke-dasharray="2 3"/></g>` : ''}
     <path class="gline${dr}" d="${d}" stroke="url(#gLG)"/>
     <circle class="gpulse${dr}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7"/>
     <g class="gdot${dr}"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="24" fill="url(#gDG)"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6.5" style="fill:var(--k)"/></g>
