@@ -851,7 +851,7 @@ function addItem(name) { const it = { id: uid(), name, created: Date.now() }; D.
 let gapOpen = false;
 const MOB = !!window.Capacitor || matchMedia('(pointer: coarse)').matches;
 if (window.Capacitor) document.documentElement.classList.add('is-app');
-if (!window.Capacitor && /Windows/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('is-store');
+if (!window.Capacitor && !document.documentElement.classList.contains('is-app') && /Windows/.test(navigator.userAgent)) document.documentElement.classList.add('is-store');
 function awayMark() {
   if (document.visibilityState === 'hidden') { if (running(D.active)) { D.away = Date.now(); save(); } }
   else setTimeout(() => { if (D.away) { D.away = 0; save(); } }, 3000);
