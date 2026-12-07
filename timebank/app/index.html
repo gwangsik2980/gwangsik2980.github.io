@@ -213,6 +213,8 @@ html:not(.tmok) .tmrow,html:not(.tmok) .live,html:not(.tmok) .chiprow{opacity:0}
 .gread{position:absolute;left:0;top:0;pointer-events:none;z-index:2;padding:6px 10px;border-radius:9px;background:var(--s2);border:1px solid var(--ln2);white-space:nowrap;font-size:12px;color:var(--sb);opacity:0;transform:translate(-50%,-100%) scale(.94);transition:opacity .15s,transform .15s}
 .gread b{color:var(--tx);font-size:13.5px;margin-right:6px}
 .gplot.hov .gread{opacity:1;transform:translate(-50%,-100%) scale(1)}
+.gday{position:absolute;left:0;top:0;pointer-events:none;z-index:2;padding:2px 7px;border-radius:7px;background:var(--s2);font-size:11.5px;color:var(--sb);white-space:nowrap;opacity:0;transform:translate(-50%,0);transition:opacity .15s}
+.gplot.hov .gday{opacity:1}
 .g-foot{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;position:relative;z-index:1;margin-top:10px;padding-top:14px;border-top:1px solid var(--ln)}
 .g-foot .lab{font-size:12.5px}
 .gval{display:inline-flex;align-items:flex-start;gap:4px;max-width:100%;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
@@ -590,7 +592,7 @@ html.pad2:not(.is-app) .sets>.scol>.sgrp:has(#shortS){grid-column:2;grid-row:2}
               <div class="gmenu" id="gMenu" role="listbox"></div>
             </div>
           </div>
-          <div class="gplot" id="gplot"><div class="gread" id="gRead"><b></b><span></span></div></div>
+          <div class="gplot" id="gplot"><div class="gread" id="gRead"><b></b><span></span></div><div class="gday" id="gDay"></div></div>
           <div class="g-foot">
             <span class="lab" id="gTitle"></span>
             <span class="gval num"><span id="gVal">₩0</span></span>
@@ -1079,7 +1081,7 @@ function bk(kind, n, shift = 0, now = Date.now()) {
 
 
 const CPS = { w: ['w', 'd', 7], m: ['m', 'd', 30], y: ['y', 'm', 12] };
-let CP = 'w', chartKey = '', CB = [], CX = [], CY = [];
+let CP = 'w', chartKey = '', CB = [], CX = [], CY = [], CV = [];
 function renderChart(force) {
   const [, kind, n0] = CPS[CP], n = CP === 'm' ? n0 + 1 : n0, title = T().cp[CP][1], B = bk(kind, n), P = bk(kind, n0, n0), c = curNow();
   const sum = B.slice(-n0).reduce((s, b) => s + b.a, 0), prev = P.reduce((s, b) => s + b.a, 0);
@@ -1097,7 +1099,8 @@ function renderChart(force) {
 }
 function drawPlot(B, animate) {
   const box = $('gplot'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return; box._wh = W + 'x' + H;
-  const x0 = 18, x1 = W - 18, top = 30, bot = H - 30, n = B.length, vals = B.map(b => b.a), hi = Math.max(0, ...vals);
+  const lead = CP === 'm' ? 1 : 0; let acc = 0; const cum = B.map((b, i) => i < lead ? 0 : (acc += b.a));
+  const x0 = 18, x1 = W - 18, top = 30, bot = H - 30, n = B.length, vals = cum, hi = Math.max(0, ...vals);
   const step = (x1 - x0) / (n - 1), yv = vals.map(v => hi > 0 ? bot - v / hi * (bot - top) : bot - (bot - top) * .08);
   const sl = []; for (let i = 0; i < n - 1; i++) sl.push((yv[i + 1] - yv[i]) / step);
   const m = [sl[0]]; for (let i = 1; i < n - 1; i++) { const a = sl[i - 1], b = sl[i]; m.push((Math.sign(a) + Math.sign(b)) * Math.min(Math.abs(a), Math.abs(b), .25 * Math.abs(a + b))); } m.push(sl[n - 2]);
@@ -1135,14 +1138,15 @@ function drawPlot(B, animate) {
     ${lab}
   </svg>`);
   const line = box.querySelector('.gline'); if (animate) line.style.setProperty('--L', line.getTotalLength().toFixed(1));
-  CB = B; CX = B.map((_, i) => x0 + i * step); CY = yv;
+  CB = B; CX = B.map((_, i) => x0 + i * step); CY = yv; CV = cum.map((v, i) => [v, i < lead ? 0 : B[i].a]);
 }
 function hoverAt(clientX) {
   const box = $('gplot'), r = box.getBoundingClientRect(); if (!CX.length) return;
   const x = clientX - r.left; let i = 0; CX.forEach((cx, k) => { if (Math.abs(cx - x) < Math.abs(CX[i] - x)) i = k; });
   const hl = $('gHL'), hd = $('gHD'); if (!hl) return;
   hl.setAttribute('x1', CX[i]); hl.setAttribute('x2', CX[i]); hd.setAttribute('cx', CX[i]); hd.setAttribute('cy', CY[i]);
-  const rd = $('gRead'); rd.firstChild.textContent = money(CB[i].a); rd.lastChild.textContent = CB[i].f;
+  const rd = $('gRead'); rd.firstChild.textContent = money(CV[i][0]); rd.lastChild.textContent = `+${money(CV[i][1])}`;
+  const gd = $('gDay'); gd.textContent = CB[i].f; const dw = gd.offsetWidth / 2; gd.style.left = Math.min(r.width - dw - 4, Math.max(dw + 4, CX[i])) + 'px'; gd.style.top = Math.min(r.height - gd.offsetHeight - 2, CY[i] + 12) + 'px';
   const w = rd.offsetWidth / 2, lx = Math.min(r.width - w - 4, Math.max(w + 4, CX[i]));
   rd.style.left = lx + 'px'; rd.style.top = Math.max(rd.offsetHeight + 2, CY[i] - 14) + 'px';
   box.classList.add('hov');
