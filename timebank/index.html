@@ -22,8 +22,9 @@ body{background:var(--bg);color:var(--tx);font-family:Pretendard,-apple-system,"
 nav{display:flex;gap:8px;margin-bottom:18px}
 nav a{font-size:13.5px;color:var(--sb);text-decoration:none;border:1px solid var(--mu);border-radius:999px;padding:5px 14px}
 nav a:first-child{background:var(--k);color:var(--kw);border-color:var(--k)}
-.lang{margin-left:auto;font:inherit;font-family:Archivo,Pretendard,sans-serif;font-stretch:112%;font-weight:700;font-size:11.5px;letter-spacing:.14em;color:var(--sb);background:none;border:1px solid var(--mu);border-radius:999px;padding:5px 14px;cursor:pointer}
-.lang:hover{color:var(--tx);border-color:var(--tx)}
+.lang{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-family:Archivo,Pretendard,sans-serif;font-stretch:112%;font-weight:700;font-size:12px;letter-spacing:.12em;color:var(--sb);background:none;border:0;padding:5px 2px 5px 6px;cursor:pointer} /* 언어 단추: 왼쪽 알약 메뉴와 겹치지 않게 테두리 없이 지구본 + 글자(12-07 회장 C안) */
+.lang svg{width:17px;height:17px;flex:none}
+.lang:hover{color:var(--tx)}
 html[data-l="en"] .ko,html:not([data-l="en"]) .en{display:none}
 h1{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.3}
 .date{color:var(--mu);font-size:13px;margin:6px 0 26px;font-variant-numeric:tabular-nums}
@@ -54,7 +55,7 @@ function setL(l){var d=document.documentElement;d.setAttribute('data-l',l);d.lan
   <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g fill="currentColor" stroke="none"><rect x="8.9" y="2.45" width="6.2" height="1.45" rx="0.55"/><circle cx="9.52" cy="2.555" r="0.42"/><circle cx="10.76" cy="2.555" r="0.42"/><circle cx="12" cy="2.555" r="0.42"/><circle cx="13.24" cy="2.555" r="0.42"/><circle cx="14.48" cy="2.555" r="0.42"/></g><path stroke-width="1.2" d="M17.30 8.20L19.50 6.00M18.58 5.09L20.41 6.92"/><circle stroke-width="1.9" cx="12" cy="13.5" r="7.5"/><path stroke-width="1.6" d="M8.8 10.8l1.4 5.2L12 11.5l1.8 4.5 1.4-5.2M8.2 13.2h7.6"/></svg><b>TIME BANK</b></div>
 
   <div class="ko">
-  <nav><a href="#privacy">개인정보처리방침</a><a href="#support">지원·문의</a><button class="lang" type="button" onclick="setL('en')">ENGLISH</button></nav>
+  <nav><a href="#privacy">개인정보처리방침</a><a href="#support">지원·문의</a><button class="lang" type="button" onclick="setL('en')" aria-label="English"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg>EN</button></nav>
 
   <section id="privacy">
     <h1>개인정보처리방침</h1>
@@ -93,10 +94,10 @@ function setL(l){var d=document.documentElement;d.setAttribute('data-l',l);d.lan
     <p>아니요. 잔액은 집중한 시간을 시급으로 환산해 보여 주는 가상 잔액이며 실제 돈이 아닙니다. 돈을 지급하거나 출금하는 기능은 없습니다.</p>
 
     <h2>기록을 다른 기기로 옮길 수 있나요?</h2>
-    <p>지금은 기록이 그 기기 안에만 저장되어 옮길 수 없습니다.</p>
+    <p>네. 설정 화면 오른쪽 아래 '더보기'에서 '내보내기'를 누르면 기록 전체가 파일 하나로 저장됩니다. 이 파일을 AirDrop·메일·파일 앱 등으로 새 기기에 보낸 뒤, 새 기기의 '더보기'에서 '불러오기'로 열면 기록이 옮겨집니다. 파일은 이용자가 직접 보관하며 개발자 서버를 거치지 않습니다.</p>
 
     <h2>앱을 지웠다가 다시 깔면 기록이 남나요?</h2>
-    <p>앱을 지우면 기록도 함께 지워집니다.</p>
+    <p>앱을 지우면 기록도 함께 지워집니다. 지우기 전에 '내보내기'로 파일을 저장해 두면, 다시 설치한 뒤 '불러오기'로 되살릴 수 있습니다.</p>
 
     <h2>기본 시간당 가치는 왜 10,700원인가요?</h2>
     <p>2027년 대한민국 최저임금 기준입니다. 폰 언어가 한국어가 아니면 미국 연방 최저임금인 $7.25로 시작합니다. 설정에서 원하는 금액으로 바꿀 수 있습니다.</p>
@@ -104,7 +105,7 @@ function setL(l){var d=document.documentElement;d.setAttribute('data-l',l);d.lan
   </div>
 
   <div class="en" lang="en">
-  <nav><a href="#privacy-en">Privacy Policy</a><a href="#support-en">Support</a><button class="lang" type="button" onclick="setL('ko')">한국어</button></nav>
+  <nav><a href="#privacy-en">Privacy Policy</a><a href="#support-en">Support</a><button class="lang" type="button" onclick="setL('ko')" aria-label="한국어"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/></svg>KO</button></nav>
 
   <section id="privacy-en">
     <h1>Privacy Policy</h1>
@@ -143,10 +144,10 @@ function setL(l){var d=document.documentElement;d.setAttribute('data-l',l);d.lan
     <p>No. Your balance is a virtual balance that shows your focus time converted at your hourly rate — it is not real money. TIME BANK never pays out or withdraws any money.</p>
 
     <h2>Can I move my records to another device?</h2>
-    <p>Not at the moment. Your records are stored only on the device you use.</p>
+    <p>Yes. In Settings, tap More at the bottom right, then Export to save all your records as a single file. Send the file to your new device with AirDrop, Mail, Files, or similar, then open it with More → Import on that device. You keep the file yourself; it never passes through the developer’s servers.</p>
 
     <h2>If I delete and reinstall the app, will my records remain?</h2>
-    <p>No. Deleting the app also deletes your records.</p>
+    <p>No. Deleting the app also deletes your records. Export them to a file first, and you can bring them back with Import after reinstalling.</p>
 
     <h2>Why is the default hourly rate $7.25?</h2>
     <p>It is the US federal minimum wage. If your phone is set to Korean, the app starts with ₩10,700, South Korea’s minimum wage for 2027. You can change it to any amount in Settings.</p>
