@@ -1,0 +1,98 @@
+/* 공통 부품: 디자인 (GWANG 앱 화면 규칙 DESIGN.md 11절: 무채색, 강조는 흰 단색, 카드 12px·버튼 8px)
+   도구 하나만 쓰는 모양은 그 도구 폴더 tool.css에 둔다 */
+:root{
+  --char:#151515;--panel:#202020;--panel-2:#262626;--ink:#121212;
+  --text:#f2f2f0;--sub:#b4b4b0;--mute:#808080;--line:#2f2f2f;--line-hi:#3d3d3d;
+  --white:#f2f2f0;--white-hi:#fff;
+  --display:"Archivo","Pretendard",sans-serif;
+  --r:12px;--r-sm:8px;--r-xs:6px;
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --spring:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent}
+html,body{margin:0;background:var(--char);color:var(--text)}
+body{font-family:Pretendard,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.01em;min-height:100vh;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;background:var(--noise);opacity:.18;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:28px 16px 64px}
+header .eyebrow{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:11px;letter-spacing:.28em;color:var(--mute);text-transform:uppercase}
+header .eyebrow::before{content:"";display:block;width:22px;height:3px;background:var(--white);margin-bottom:12px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.03em;margin:8px 0 6px}
+h1.brand{font-family:var(--display);font-stretch:125%;font-weight:900;letter-spacing:.04em}
+.lead{color:var(--sub);font-size:14px;line-height:1.6;margin:0}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,0) 45%),var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:var(--r);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 8px 24px rgba(0,0,0,.28);padding:18px;margin-top:18px}
+.label{font-family:var(--display);font-stretch:125%;font-weight:700;font-size:10.5px;letter-spacing:.22em;color:var(--mute);text-transform:uppercase;margin-bottom:10px}
+
+/* 파일 넣는 곳 */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;border:1px dashed var(--line-hi);border-radius:var(--r-sm);text-align:center;padding:20px;cursor:pointer;transition:border-color .25s,background .25s}
+.drop:hover,.drop.over{border-color:var(--white);background:rgba(255,255,255,.03)}
+.drop b{font-size:16px}
+.drop span{color:var(--mute);font-size:12.5px;line-height:1.5}
+.drop svg{width:28px;height:28px;stroke:var(--sub)}
+.drop.small{min-height:96px}
+input[type=file]{display:none}
+
+/* 고르기 단추 묶음 */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{appearance:none;border:1px solid var(--line-hi);background:transparent;color:var(--text);border-radius:var(--r-sm);padding:10px 6px;font:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s;text-align:center}
+.seg button small{display:block;color:var(--mute);font-size:11.5px;margin-top:2px}
+.seg button.on{background:var(--white);border-color:var(--white);color:var(--ink)}
+.seg button.on small{color:#555}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:13.5px;color:var(--sub)}
+.row input[type=number]{width:96px;background:var(--char);border:1px solid var(--line-hi);color:var(--text);border-radius:var(--r-sm);padding:8px 10px;font:inherit}
+.hint{font-size:12px;color:var(--mute);line-height:1.55;margin-top:10px}
+
+/* 버튼 */
+.btn{appearance:none;border:1px solid var(--line-hi);background:transparent;color:var(--text);border-radius:var(--r-sm);padding:9px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s;white-space:nowrap}
+.btn:hover{border-color:var(--sub)}
+.btn.white{background:var(--white);border-color:var(--white);color:var(--ink)}
+.btn.white:hover{background:var(--white-hi)}
+.btn:disabled{opacity:.4;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.actions .btn.white{flex:1;min-width:160px;padding:12px}
+
+.status{font-size:12px;color:var(--mute);margin-top:6px;line-height:1.5}
+.status.err{color:#d9d9d6}
+.empty{color:var(--mute);font-size:13px;text-align:center;padding:6px 0}
+
+/* 첫 화면 아이콘 격자 (12-08 회장 1안) — 아이콘 칸은 광허브(web/hub/index.html .t .sq)와 같은 모양 */
+.sq{display:grid;place-items:center;border-radius:12px;background:#242424;border:1px solid var(--line-hi);color:#d0d0cc;transition:background .15s,border-color .15s,color .15s,transform .15s;flex:none}
+.in{animation:rise .32s var(--spring)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 2px 8px;border-radius:var(--r-sm);text-decoration:none;color:var(--sub);text-align:center;min-width:0;transition:background .15s}
+.tile .sq{width:56px;height:56px;border-radius:14px}
+.tile .sq .ic{width:26px;height:26px}
+.tile .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tile:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.tile:hover .sq{border-color:var(--sub);color:#f2f2f0;transform:translateY(-2px)}
+
+/* 도구 화면 머리: ‹ 도구 + 지금 도구 */
+.vbar{display:flex;align-items:center;gap:12px;margin-top:22px}
+.back{appearance:none;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-hi);background:transparent;color:var(--sub);border-radius:var(--r-sm);padding:8px 12px 8px 9px;font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer;transition:color .2s,border-color .2s}
+.back:hover{color:var(--text);border-color:var(--sub)}
+.back svg{width:16px;height:16px}
+.vt{display:flex;align-items:center;gap:10px;min-width:0}
+.vt .sq{width:36px;height:36px;border-radius:10px;background:var(--white);border-color:var(--white);color:var(--ink)}
+.vt .sq .ic{width:20px;height:20px}
+.vt b{font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlead{color:var(--sub);font-size:13.5px;line-height:1.6;margin:16px 0 0}
+
+/* 쪽·사진 격자 (PDF 편집·사진→PDF) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.grid .empty{grid-column:1/-1}
+.th{position:relative;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px;background:rgba(0,0,0,.18);cursor:pointer;transition:border-color .2s}
+.th.sel{border-color:var(--white);box-shadow:0 0 0 1px var(--white)}
+.th .im{height:120px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.th .im img,.th .im canvas{max-width:100%;max-height:100%;background:#fff;transition:transform .25s var(--spring)}
+.th .no{font-size:11.5px;color:var(--mute);margin-top:5px;display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums;min-width:0}
+.th .no span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .ctl{display:flex;gap:4px;margin-top:5px}
+.th .ctl button{flex:1;appearance:none;border:1px solid var(--line-hi);background:var(--char);color:var(--sub);border-radius:var(--r-xs);font:inherit;font-size:13px;padding:3px 0;cursor:pointer}
+.th .ctl button:hover{color:var(--text);border-color:var(--sub)}
+.th .chk{position:absolute;top:10px;left:10px;width:18px;height:18px;border-radius:var(--r-xs);border:1px solid var(--line-hi);background:var(--char);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink)}
+.th.sel .chk{background:var(--white);border-color:var(--white)}
+
+.gw-copy{position:relative;display:inline-block;margin:32px 0 0;padding:4px 0 8px 12px;font-size:12.5px;color:var(--mute);border-left:1px solid color-mix(in srgb,var(--mute) 60%,transparent)}
+.gw-copy::after{content:"";position:absolute;left:-1px;bottom:0;width:10px;border-bottom:1px solid color-mix(in srgb,var(--mute) 60%,transparent)}
+.foot{margin-top:28px;color:var(--mute);font-size:12px;line-height:1.6}
+@media (max-width:560px){h1{font-size:24px}}
