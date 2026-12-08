@@ -487,11 +487,13 @@ function setTree(t){
   const walk = n => { n.kids.forEach(walk); };  // 순서: 폴더 안 곡 → 하위 폴더
   const flat = n => [...n.songs, ...n.kids.flatMap(flat)];
   ALL = flat(ROOT); walk(ROOT);
-  // 최근 신곡 묶음(11-26 회장 "최근 묶음 기준… 글자 오른쪽에 흰 점"): 매일 새벽 예약 받기로 올라온 곡 중 가장 최근 묶음.
-  // OneDrive에 올라온 시각(c)이 한국 시각 03:00~07:30인 곡 중(12-02 예약을 03:30으로 당겨 04:30 → 03:00) 가장 늦은 시각에서 90분 안 — 다음 날 새 묶음이 오면 바뀜, 일요일에 분류 폴더로 옮겨도 시각은 그대로라 점이 남음
-  const am = c => { const d = new Date(c + 9 * 36e5), h = d.getUTCHours() + d.getUTCMinutes() / 60; return h >= 3 && h < 7.5; };
-  const last = Math.max(0, ...ALL.filter(x => x.c && am(x.c)).map(x => x.c));
-  FRESH = new Set(last ? ALL.filter(x => x.c && am(x.c) && last - x.c < 90 * 6e4).map(x => x.id) : []);
+  // 최근 신곡 묶음(11-26 회장 흰 점): 12-08 회장 "추가된 시간대가 아니라 그날 최근곡에" — 새벽 예약 곡만 보던 것을
+  // 곡이 OneDrive에 올라온 시각(c) 중 가장 최근 날(한국 날짜)에 올라온 곡 전부로(새벽 신곡 + '광플레이어에 넣어'로 넣은 곡). 모음집·아이폰 녹음은 뺌.
+  // 일요일에 분류 폴더로 옮겨도 c는 그대로라 점이 남고, 다음 날 새 곡이 오면 그날로 바뀜
+  const kday = c => new Date(c + 9 * 36e5).toISOString().slice(0, 10);
+  const pool = ALL.filter(x => x.c && !LAST.some(k => (x.path || "").split("/")[0] === k));
+  const last = Math.max(0, ...pool.map(x => x.c));
+  FRESH = new Set(last ? pool.filter(x => kday(x.c) === kday(last)).map(x => x.id) : []);
 }
 let FRESH = new Set();
 const dot = s => FRESH.has(s.id) ? `<i class="nd" title="최근 신곡"></i>` : "";
