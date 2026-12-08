@@ -1029,16 +1029,17 @@ function bindFchips(){
 document.addEventListener("click", () => setTimeout(() => document.querySelectorAll(".fchip").forEach(x => x.classList.toggle("on", open.has(x.dataset.fc)))), true);
 // 신곡 표지 칸(11-18 회장)
 let newOpen = false;
-const covAll = {}, covAsk = {};
+const covAll = {}, covAsk = {}, COV_TTL = 30 * 60e3;  // OneDrive 표지 주소는 임시라 오래 들고 있으면 막혀 깨진 그림이 됨(12-09) → 30분 지나면 새로 받음
+const covFresh = id => covAll[id]?.medium && Date.now() - covAll[id].at < COV_TTL;
 function thumbsOf(s){  // 폴더 하나 = OneDrive 한 번, 작은·중간 표지 주소 둘 다 담아 둠
-  if(covAll[s.id]?.medium) return Promise.resolve(covAll[s.id]);
+  if(covFresh(s.id)) return Promise.resolve(covAll[s.id]);
   const p = s.path || "";
-  covAsk[p] ??= children(`/me/drive/root:/${enc(p ? MUSIC + "/" + p : MUSIC)}:/children?$top=999&$select=id&$expand=thumbnails`)
-    .then(items => items.forEach(x => { covAll[x.id] = x.thumbnails?.[0] || {}; })).catch(() => {});
+  if(!(Date.now() - (covAsk[p]?.at || 0) < COV_TTL)) covAsk[p] = {at: Date.now(), pr: children(`/me/drive/root:/${enc(p ? MUSIC + "/" + p : MUSIC)}:/children?$top=999&$select=id&$expand=thumbnails`)
+    .then(items => { const at = Date.now(); items.forEach(x => { covAll[x.id] = {...(x.thumbnails?.[0] || {}), at}; }); }).catch(() => {})};
   // 막 받은 곡은 폴더째 물을 때 OneDrive가 표지를 아직 못 만든 경우가 있음(11-18 신곡) → 비었으면 그 곡만 다시 묻고, 그래도 없으면 담아 두지 않음(다음에 또 물어봄)
-  return covAsk[p].then(async () => {
-    if(covAll[s.id]?.medium) return covAll[s.id];
-    try { const th = (await graph(`/me/drive/items/${s.id}/thumbnails`)).value?.[0]; if(th?.medium) return covAll[s.id] = th; } catch {}
+  return covAsk[p].pr.then(async () => {
+    if(covFresh(s.id)) return covAll[s.id];
+    try { const th = (await graph(`/me/drive/items/${s.id}/thumbnails`)).value?.[0]; if(th?.medium) return covAll[s.id] = {...th, at: Date.now()}; } catch {}
     delete covAll[s.id]; return {};
   });
 }
@@ -1048,8 +1049,8 @@ function newGridHtml(){
   const per = isWide() ? 10 : 9, items = [...songs, null], pages = [];
   for(let i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
   const tile = s => { if(!s) return `<div class="ng more${newOpen ? " open" : ""}" data-ngmore role="button" aria-label="${newOpen ? "신곡 목록 접기" : "신곡 전체 보기"}" title="${newOpen ? "접기" : "전체 보기"}"><span class="dots"><i></i><i></i><i></i></span></div>`;
-    const now = song()?.id === s.id, u = covAll[s.id]?.medium?.url;
-    return `<div class="ng${now ? " now" : ""}" data-song="${esc(s.id)}" data-nc="${esc(s.id)}">${u ? `<img alt="" src="${esc(u)}">` : I.note}${now ? `<span class="eq"><i></i><i></i><i></i></span>` : ""}<span class="nt"><span class="ntx">${esc(artistOf(s.t)[0])}</span>${dot(s)}</span></div>`; };
+    const now = song()?.id === s.id, u = covFresh(s.id) && covAll[s.id].medium.url;
+    return `<div class="ng${now ? " now" : ""}" data-song="${esc(s.id)}" data-nc="${esc(s.id)}">${u ? `<img alt="" src="${esc(u)}" onerror="this.remove()">` : I.note}${now ? `<span class="eq"><i></i><i></i><i></i></span>` : ""}<span class="nt"><span class="ntx">${esc(artistOf(s.t)[0])}</span>${dot(s)}</span></div>`; };
   return `<div class="ngw${shown ? "" : " paused"}"><div class="ngh"><span class="ttl">신곡</span><span class="cnt">${songs.length}</span>${ppBtn("xs", `data-pf="${esc(nf.path)}" title="신곡 전체 재생"`, shown && shownQ === nf.path)}</div>
     <div class="ngp">${pages.map(pg => `<div class="ngpage">${pg.map(tile).join("")}</div>`).join("")}</div>
     ${pages.length > 1 ? `<div class="ngdots">${pages.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}
@@ -1068,8 +1069,10 @@ function bindNew(){
 }
 function bindNewInner(){
   const t = $("tree"); if(!t) return;
-  t.querySelectorAll("[data-nc]").forEach(el => { if(el.querySelector("img")) return; const s = byId(el.dataset.nc); if(!s) return;
-    thumbsOf(s).then(th => { const u = th.medium?.url; if(!u || el.querySelector("img")) return; const im = new Image(); im.alt = ""; im.decoding = "sync"; im.onerror = () => im.remove(); im.src = u; el.querySelector("svg")?.remove(); el.prepend(im); }); });
+  const fill = (el, s) => thumbsOf(s).then(th => { const u = th.medium?.url; if(!u || el.querySelector("img")) return; const im = new Image(); im.alt = ""; im.decoding = "sync"; im.onerror = () => { im.remove(); delete covAll[s.id]; }; im.src = u; el.querySelector("svg")?.remove(); el.prepend(im); });
+  t.querySelectorAll("[data-nc]").forEach(el => { const s = byId(el.dataset.nc); if(!s) return; const old = el.querySelector("img");
+    if(old){ old.onerror = () => { old.remove(); delete covAll[s.id]; fill(el, s); }; return; }  // 담아 둔 주소가 막혔으면 치우고 새로 받음(한 번만)
+    fill(el, s); });
   const P = t.querySelector(".ngp"), D = t.querySelectorAll(".ngdots i");
   if(P && D.length) P.onscroll = () => { const k = Math.round(P.scrollLeft / P.clientWidth); D.forEach((d, i) => d.classList.toggle("on", i === k)); };
   if(!P || D.length < 2) return;
