@@ -432,14 +432,40 @@ async function finishLogin(search){
   if(!p.verifier || p.state !== u.searchParams.get("state")) throw new Error("로그인 확인값이 맞지 않아요. 다시 로그인해 주세요.");
   await tokenCall({grant_type: "authorization_code", code, redirect_uri: REDIRECT, code_verifier: p.verifier});
 }
+/* 12-08 회장 A안: 집 PC 서버(HUB)가 켜져 있으면 거기서 OneDrive 출입증을 받음 → Microsoft 로그인 창 없음.
+   서버가 Microsoft 로그인을 들고 있음(취업본부 player.js). 꺼져 있거나 Tailscale 밖이면 4초 안에 포기하고 예전대로 */
+const HUB = "https://gwang-hq.panga-shiner.ts.net";
+let hubOff = 0, hubAsk = null;  // 실패하면 3분은 다시 묻지 않음(매번 기다리지 않게)
+function hubToken(){
+  if(Date.now() < hubOff) return Promise.resolve(null);
+  return hubAsk ??= (async () => {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+    try {
+      const r = await fetch(`${HUB}/api/player/token`, {method: "POST", signal: ac.signal, cache: "no-store"});
+      const j = r.ok ? await r.json() : null;
+      if(!j?.at) throw 0;
+      const old = ls.get("tok", null);
+      ls.set("tok", {at: j.at, rt: old?.rt, exp: j.exp, hub: true});  // Microsoft 갱신 열쇠(rt)는 남겨 둠
+      ls.set("was", true); ls.set("scopev", SCOPE_V);
+      return j.at;
+    } catch { hubOff = Date.now() + 180000; return null; }
+    finally { clearTimeout(t); hubAsk = null; }
+  })();
+}
 let refreshing = null;
 async function token(force){
   const t = ls.get("tok", null);
-  if(!t) return null;
-  if(!force && t.exp - 60000 > Date.now()) return t.at;
-  if(!t.rt) return null;
-  refreshing ??= tokenCall({grant_type: "refresh_token", refresh_token: t.rt}).catch(() => { ls.del("tok"); return null; }).finally(() => refreshing = null);
-  return refreshing;
+  if(t && !force && t.exp - 60000 > Date.now()) return t.at;
+  // Microsoft 갱신 열쇠가 살아 있으면 그걸로(빠름), 없거나 하루 지나 끊겼으면 집 PC 서버
+  if(t?.rt){
+    refreshing ??= tokenCall({grant_type: "refresh_token", refresh_token: t.rt}).catch(() => { const o = ls.get("tok", null); if(o) ls.set("tok", {...o, rt: null}); return null; }).finally(() => refreshing = null);
+    const at = await refreshing;
+    if(at) return at;
+  }
+  const h = await hubToken();
+  if(h) return h;
+  if(!ls.get("tok", null)?.rt) ls.del("tok");
+  return null;
 }
 async function graph(path, opt = {}){
   for(let i = 0; i < 2; i++){
@@ -1357,7 +1383,8 @@ async function boot(){
   if(ls.get("tok", null) && ls.get("scopev", 1) < SCOPE_V){ ls.del("tok"); ls.set("needScope", true); }  // 권한이 늘어서(전용 폴더 쓰기) 한 번 다시 로그인
   try { await finishLogin(); } catch(e){ return showGate(e.message === "silent" ? "" : e.message); }
   // 로그인이 끝났으면(하루 지남) 버튼 없이 조용히 다시 로그인 — 방금 돌아온 길이면 다시 하지 않음(무한 반복 방지)
-  if(!back && ls.get("was", false) && CLIENT_ID && !(await token()) && !(await login(true))) return showGate("하루가 지나 다시 로그인이 필요해요.");
+  // token()이 먼저 집 PC 서버에 물어봄(12-08) — 처음 쓰는 기기도 서버가 켜져 있으면 로그인 없이
+  if(!back && CLIENT_ID && !(await token()) && ls.get("was", false) && !(await login(true))) return showGate("하루가 지나 다시 로그인이 필요해요.");
   if(!ls.get("tok", null)) return showGate(ls.get("needScope", false) ? "따봉·싫어요를 저장하려고 권한이 하나 늘었어요(Player 전용 폴더에만 쓰기). 한 번만 다시 로그인해 주세요." : "");
   ls.del("needScope");
   shuf = ls.get("shuf", false); rep = +ls.get("rep", 0) || 0;  // 예전 true(켜짐)는 1
