@@ -867,9 +867,9 @@ html.pad2:not(.is-app) .sets>.scol>.sgrp:has(#shortS){grid-column:2;grid-row:2}
 
 .c-options.set{position:relative}
 .c-options [data-t="dayCut"]{cursor:pointer}
-.c-options [data-t="dayCut"]::after{content:"";display:inline-block;width:14px;height:14px;margin-left:3px;vertical-align:-2px;background:var(--mu);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.5'/%3E%3Ccircle cx='12' cy='7.6' r='.6' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.5'/%3E%3Ccircle cx='12' cy='7.6' r='.6' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat}
-.dtip:where(.c-options, .c-options *){transform:translate(0,-100%) scale(.94);transform-origin:left bottom}
-.dtip.on:where(.c-options, .c-options *){opacity:1;transform:translate(0,-100%) scale(1)}
+.c-options [data-t="dayCut"]::after, .c-rate [data-t="rate"]::after{content:"";display:inline-block;width:14px;height:14px;margin-left:3px;vertical-align:-2px;background:var(--mu);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.5'/%3E%3Ccircle cx='12' cy='7.6' r='.6' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.2'/%3E%3Cpath d='M12 11v5.5'/%3E%3Ccircle cx='12' cy='7.6' r='.6' fill='%23000'/%3E%3C/svg%3E") center/contain no-repeat}
+.dtip:where(.c-options, .c-options *, .c-rate, .c-rate *){transform:translate(0,-100%) scale(.94);transform-origin:left bottom}
+.dtip.on:where(.c-options, .c-options *, .c-rate, .c-rate *){opacity:1;transform:translate(0,-100%) scale(1)}
 
 .px-up:where(.c-pro, .c-pro *){position:relative;margin-top:12px;padding:20px 22px 18px;border:1px solid #8a6d2c;background:linear-gradient(160deg,rgba(201,160,62,.16),rgba(201,160,62,.04) 60%),var(--s1)}
 .px-up-b:where(.c-pro, .c-pro *){display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--sb)}
@@ -1199,7 +1199,7 @@ const LANG = {
     cp: { w: ['7일', '최근 7일 적립', '7일'], m: ['30일', '최근 30일 적립', '30일'], y: ['12개월', '최근 12개월 적립', '12개월'] },
     gapT: '멈춰 있던 시간이 있어요', gapP: '앱이 꺼져 있었거나 기기가 잠들어 있던 시간입니다.', gapOut: '빼고 일시정지', gapIn: '집중한 시간에 넣기',
     saveFail: '저장 실패', saveFailP: '브라우저 저장 공간이 가득 찼습니다.', notBackup: 'TIME BANK 백업 파일이 아닙니다.', backupName: '백업',
-    clrConfirm: '지우기', dayCut: '하루 기준 시각', dayTip: '새벽 기록을 전날로 셀 때 써요', short: '3분 미만 기록 제외', wake: '화면 꺼짐 막기', shortT: '3분 미만은 입금하지 않았어요', fs: '전체 화면', noti: '1시간마다 적립 알림', shareApp: '앱 공유하기', fb: '사용 피드백', review: '리뷰 남기기', mail: '사용자 피드백', ver: '버전', more: '더보기', expD: '데이터 내보내기', impD: '데이터 불러오기', priv: '개인정보처리방침', soon: '앱스토어 등록 뒤 열려요', hr: h => `${h}시`,
+    clrConfirm: '지우기', dayCut: '하루 기준 시각', dayTip: '새벽 기록을 전날로 셀 때 써요', rateTipK: '기본값은 2027년 대한민국 최저시급(10,700원)이에요', rateTipU: '기본값은 미국 연방 최저임금($7.25)이에요', short: '3분 미만 기록 제외', wake: '화면 꺼짐 막기', shortT: '3분 미만은 입금하지 않았어요', fs: '전체 화면', noti: '1시간마다 적립 알림', shareApp: '앱 공유하기', fb: '사용 피드백', review: '리뷰 남기기', mail: '사용자 피드백', ver: '버전', more: '더보기', expD: '데이터 내보내기', impD: '데이터 불러오기', priv: '개인정보처리방침', soon: '앱스토어 등록 뒤 열려요', hr: h => `${h}시`,
     sub: (d, n) => `누적 <b>${d}</b> · 입금 <b>${n}</b>건`, hsum: (n, b) => `입금 <b>${n}</b>건 · 누적 <b>${b}</b>`,
     keepRec: n => `지난 기록 ${n}건과 저축액은 그대로 남습니다.`, recOut: m => `${m}이 잔액에서 빠집니다.`,
     merged: (i, n) => `새 항목 ${i}개 · 새 기록 ${n}건을 합쳤습니다.`, skipped: n => `읽을 수 없는 기록 ${n}건은 건너뛰었습니다.`,
@@ -1218,7 +1218,7 @@ const LANG = {
     cp: { w: ['7D', 'Last 7 days', '7 days'], m: ['30D', 'Last 30 days', '30 days'], y: ['12M', 'Last 12 months', '12 months'] },
     gapT: 'The timer was idle', gapP: 'The app was closed or the device was asleep during this time.', gapOut: 'Exclude & pause', gapIn: 'Count as focus',
     saveFail: 'Save failed', saveFailP: 'Storage is full.', notBackup: 'This is not a TIME BANK backup file.', backupName: 'backup',
-    clrConfirm: 'erase', dayCut: 'Day starts at', dayTip: 'Counts late-night focus as the previous day', short: 'Discard sessions under 3 min', wake: 'Keep screen on', shortT: 'Under 3 min — not saved', fs: 'Full screen', noti: 'Hourly progress alert', shareApp: 'Share app', fb: 'Send Feedback', review: 'Write a review', mail: 'User feedback', ver: 'Version', more: 'More', expD: 'Export data', impD: 'Import data', priv: 'Privacy Policy', soon: 'Available after App Store launch', hr: h => `${h}:00`,
+    clrConfirm: 'erase', dayCut: 'Day starts at', dayTip: 'Counts late-night focus as the previous day', rateTipK: "Default: South Korea's 2027 minimum wage (₩10,700)", rateTipU: 'Default: US federal minimum wage ($7.25)', short: 'Discard sessions under 3 min', wake: 'Keep screen on', shortT: 'Under 3 min — not saved', fs: 'Full screen', noti: 'Hourly progress alert', shareApp: 'Share app', fb: 'Send Feedback', review: 'Write a review', mail: 'User feedback', ver: 'Version', more: 'More', expD: 'Export data', impD: 'Import data', priv: 'Privacy Policy', soon: 'Available after App Store launch', hr: h => `${h}:00`,
     sub: (d, n) => `Total <b>${d}</b> · <b>${n}</b> deposits`, hsum: (n, b) => `<b>${n}</b> deposits · <b>${b}</b>`,
     keepRec: n => `${n} past records and their savings will stay.`, recOut: m => `${m} will be removed from the balance.`,
     merged: (i, n) => `Merged ${i} new activities · ${n} new records.`, skipped: n => `Skipped ${n} unreadable records.`,
@@ -1358,6 +1358,8 @@ function streak() {
 const FEATURES = { report: 'pro', range: 'pro' };
 let PRO_ON = false;
 const has = f => FEATURES[f] !== 'pro' || PRO_ON;
+let proBuy = null;
+const proOn = () => { PRO_ON = true; document.documentElement.classList.add('px-on'); segC(); renderStat(); };
 function renderBal() {
   const c = curNow(), sec = D.sessions.reduce((s, x) => s + x.sec, 0), b = $('bal');
   anims.delete(b); putM(b, money(balOf(c), c)); fit(b, null, 22);
@@ -1830,11 +1832,6 @@ $('langS').onclick = e => { const b = e.target.closest('button'); if (!b || b.da
   D.items.forEach(it => { if (it.smp != null && it.name === LANG[D.lang].smp[it.smp]) it.name = LANG[b.dataset.v].smp[it.smp]; });
   D.lang = b.dataset.v; save(); chartKey = ''; tdKey = ''; renderAll();
   const c = D.lang === 'ko' ? 'KRW' : 'USD'; if (curNow() !== c) $('curS').querySelector(`[data-v="${c}"]`).click(); };
-{ const k = document.querySelector('.c-options [data-t="dayCut"]'), tip = document.createElement('div'); let tm = 0;
-  tip.className = 'gread dtip'; k.parentElement.appendChild(tip);
-  const hide = () => { clearTimeout(tm); tip.classList.remove('on'); };
-  k.onclick = e => { e.stopPropagation(); if (tip.classList.contains('on')) return hide(); tip.textContent = T().dayTip; tip.style.left = k.offsetLeft + 'px'; tip.style.top = k.offsetTop - 6 + 'px'; tip.classList.add('on'); pxOne(tip); clearTimeout(tm); tm = setTimeout(hide, 2600); };
-  document.addEventListener('click', hide); document.addEventListener('pxtip', e => { if (e.detail !== tip) hide(); }); }
 const APP_NAME = document.querySelector('.brand b').textContent;
 $('mailB').onclick = () => { location.href = `mailto:kgs2980@gmail.com?subject=${encodeURIComponent(APP_NAME)}`; };
 function dlFile(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
@@ -1920,6 +1917,7 @@ $('clrB').onclick = () => { modal(T().clr, T().clrP(), [[T().cancel], [T().clr, 
   const open = () => { pv.querySelector('.pv-body').scrollTop = 0; pv.classList.add('on'); pv.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; };
   const close = () => { sh.style.transform = ''; sh.style.transition = ''; pv.classList.remove('on'); pv.setAttribute('aria-hidden', 'true'); document.documentElement.style.overflow = ''; };
   document.querySelector('.px-up .px-up-go').onclick = () => { buzz(); open(); };
+  pv.querySelector('.pv-ft .px-up-go').onclick = async () => { if (!proBuy) return toast(T().soon); if (await proBuy()) close(); };
   pv.querySelector('.pv-bg').onclick = close; pv.querySelector('.pv-x').onclick = close;
   addEventListener('keydown', e => { if (e.key === 'Escape' && pv.classList.contains('on')) close(); });
   const top = pv.querySelector('.pv-top'); let y0 = null, t0 = 0, dy = 0;
@@ -1930,6 +1928,12 @@ $('clrB').onclick = () => { modal(T().clr, T().clrP(), [[T().cancel], [T().clr, 
   top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end);
 })();
 function renderSet() { renderRate(); renderOpts(); rateFit(); }
+[['.c-options [data-t="dayCut"]', () => T().dayTip], ['.c-rate [data-t="rate"]', () => curNow() === 'USD' ? T().rateTipU : T().rateTipK]].forEach(([sel, txt]) => {
+  const k = document.querySelector(sel), tip = document.createElement('div'); let tm = 0;
+  tip.className = 'gread dtip'; k.parentElement.appendChild(tip);
+  const hide = () => { clearTimeout(tm); tip.classList.remove('on'); };
+  k.onclick = e => { e.stopPropagation(); if (tip.classList.contains('on')) return hide(); tip.textContent = txt(); tip.style.left = k.offsetLeft + 'px'; tip.style.top = k.offsetTop - 6 + 'px'; tip.classList.add('on'); pxOne(tip); clearTimeout(tm); tm = setTimeout(hide, 2600); };
+  document.addEventListener('click', hide); document.addEventListener('pxtip', e => { if (e.detail !== tip) hide(); }); });
 if (window.Capacitor) document.documentElement.classList.add('is-app');
 const STORE_ID = '6843831854', STORE_URL = STORE_ID ? `https://apps.apple.com/app/id${STORE_ID}` : '';
 $('shareB').onclick = () => { if (!STORE_URL) return toast(T().soon); if (navigator.share) navigator.share({ title: APP_NAME, url: STORE_URL }).catch(() => {}); };
@@ -1939,6 +1943,17 @@ const MS_ID = '9PM3RG7Z6G34', MS_URL = MS_ID ? `https://apps.microsoft.com/detai
 $('wShareB').onclick = () => { if (!MS_URL) return toast(T().soon); if (navigator.share) navigator.share({ title: APP_NAME, url: MS_URL }).catch(() => {}); else window.open(MS_URL, '_blank'); };
 $('wRevB').onclick = () => { if (!MS_ID) return toast(T().soon); location.href = `ms-windows-store://review/?ProductId=${MS_ID}`; };
 $('wFbB').onclick = () => $('mailB').click();
+if (window.tbStore) {
+  const PRO_ID = '9PDD62H9X246';
+  const own = () => tbStore.license().then(r => { const ok = !!(r.addOns || []).some(a => a.active && a.sku.startsWith(PRO_ID)); if (ok) proOn(); return ok; }).catch(() => false);
+  own();
+  let busy = null;
+  proBuy = () => busy || (busy = tbStore.buy(PRO_ID).then(r => {
+    if (r.status === 0 || r.status === 1) { proOn(); return true; }
+    if (!r.supported) toast(KE('결제를 열 수 없어요. 잠시 뒤 다시 해 주세요', "Couldn't open checkout. Please try again later"));
+    return false;
+  }).catch(() => false).finally(() => { busy = null; }));
+}
 let gapOpen = false;
 const MOB = !!window.Capacitor || matchMedia('(pointer: coarse)').matches;
 function awayMark() {
