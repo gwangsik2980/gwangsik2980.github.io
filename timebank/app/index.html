@@ -1688,13 +1688,14 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) fsRe
 if (window.ResizeObserver) new ResizeObserver(() => fsFit()).observe($('fs'));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsOn && !pipW) closeFs(); });
 
-const PIP_OK = 'documentPictureInPicture' in window && !window.Capacitor && !window.tbStore;
+const PIP_OK = !window.Capacitor && (!!window.tbStore || 'documentPictureInPicture' in window);
 let pipW = null;
 async function openPip() {
   if (!D.active || pipW || !PIP_OK) return;
   closeFs();
   const fs = $('fs'), home = [fs.parentNode, fs.nextSibling];
-  const w = await documentPictureInPicture.requestWindow({ width: 360, height: 144 }), d = w.document;
+  const w = window.tbStore ? window.open('', 'tbpip', 'popup,width=360,height=144') : await documentPictureInPicture.requestWindow({ width: 360, height: 144 });
+  if (!w) return; const d = w.document;
   d.head.append(Object.assign(d.createElement('base'), { href: location.href }));
   for (const s of document.styleSheets) {
     if (s.href) { d.head.append(Object.assign(d.createElement('link'), { rel: 'stylesheet', href: s.href })); continue; }
@@ -1705,9 +1706,9 @@ async function openPip() {
   d.title = APP_NAME;
   pipW = w; PIPD = d; d.body.append(fs); fs.classList.add('on', 'pip'); fsOn = true; tick(); fsRefit();
   w.addEventListener('resize', fsRefit);
-  w.addEventListener('pagehide', () => { mo.disconnect(); fs.classList.remove('on', 'pip', 'sm'); fs.style.removeProperty('--pf'); home[0].insertBefore(fs, home[1]); fsOn = false; pipW = PIPD = null; });
+  const back = () => { if (pipW !== w) return; clearInterval(iv); mo.disconnect(); fs.classList.remove('on', 'pip', 'sm'); fs.style.removeProperty('--pf'); home[0].insertBefore(fs, home[1]); fsOn = false; pipW = PIPD = null; };
+  w.addEventListener('pagehide', back); const iv = setInterval(() => w.closed && back(), 500);
 }
-
 function renderHome() {
   const a = D.active, last = {}; for (const s of D.sessions) if (!(last[s.item] >= s.end)) last[s.item] = s.end;
   const used = i => Math.max(last[i.id] || 0, i.created || 0), its = items().sort((x, y) => used(y) - used(x));
