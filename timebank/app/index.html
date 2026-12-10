@@ -189,6 +189,13 @@ html:not(.is-store) .so{display:none}
 
 
 
+@media (max-width:540px) and (orientation:portrait){
+  :where(html:not(.pad2)) .nav{position:fixed;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  :where(html:not(.pad2)) .nav button{padding:14px 0}
+  :where(html:not(.pad2)) .main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+
 .balv:where(.c-account, .c-account *){font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:8px 0 6px;font-size:56px;white-space:nowrap;overflow:hidden}
 .bal-sub:where(.c-account, .c-account *){font-size:13px;color:var(--sb)}
 .bal-sub b:where(.c-account, .c-account *){color:var(--tx);font-weight:600}
@@ -368,13 +375,13 @@ html.pad2 .h-recent .row>.d:where(.c-recent, .c-recent *), html.pad2 .h-recent .
 .fs-n:where(.c-fullscreen, .c-fullscreen *){font-size:clamp(22px,3vw,30px);font-weight:700}
 
 
-.fs.pip:where(.c-fullscreen, .c-fullscreen *){display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;column-gap:calc(var(--pf) * .25);row-gap:calc(var(--pf) * .12);padding:0;transition:none}
+.fs.pip:where(.c-fullscreen, .c-fullscreen *){background:var(--s1);display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;align-items:center;column-gap:calc(var(--pf) * .25);row-gap:calc(var(--pf) * .12);padding:0;transition:none}
 .fs.pip .fsX:where(.c-fullscreen, .c-fullscreen *), .fs.pip .fs-n:where(.c-fullscreen, .c-fullscreen *), .fs.pip.sm .fs-l:where(.c-fullscreen, .c-fullscreen *){display:none}
 .fs.pip .fs-t:where(.c-fullscreen, .c-fullscreen *){grid-area:1/1;font-size:var(--pf)}
 .fs.pip .fs-a:where(.c-fullscreen, .c-fullscreen *){grid-area:1/2;margin:0;gap:calc(var(--pf) * .15)}
 .fs.pip .fs-a .ib:where(.c-fullscreen, .c-fullscreen *){width:calc(var(--pf) * .7);height:calc(var(--pf) * .7)}
 .fs.pip .fs-a .ib svg:where(.c-fullscreen, .c-fullscreen *){width:40%;height:40%}
-.fs.pip .fs-l:where(.c-fullscreen, .c-fullscreen *){grid-area:2/1/3/3;font-size:calc(var(--pf) * .27);min-height:0}
+.fs.pip .fs-l:where(.c-fullscreen, .c-fullscreen *){grid-area:2/1;justify-self:center;white-space:nowrap;font-size:calc(var(--pf) * .27);min-height:0}
 
 .home{display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"acct timer" "recent recent"}
 @container (max-width:1080px){
@@ -570,7 +577,7 @@ html.pad2 .h-recent .row>.d:where(.c-recent, .c-recent *), html.pad2 .h-recent .
 .px-sum b:where(.c-summary, .c-summary *){color:var(--tx);font-weight:700}
 #stat .px-ft:where(.c-summary, .c-summary *){all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;cursor:default}
 #stat .px-ft h3:where(.c-summary, .c-summary *){margin:0 0 14px}
-#stat .px-ft svg:where(.c-summary, .c-summary *){display:none;width:18px;height:18px;flex:none;color:var(--mu);transition:transform .34s cubic-bezier(.22,1,.36,1)}
+#stat .px-ft svg:where(.c-summary, .c-summary *){display:none;width:18px;height:18px;flex:none;color:var(--mu);transition:transform .45s cubic-bezier(.4,0,.2,1)}
 #stat .px-fold .px-fb[hidden]:where(.c-summary, .c-summary *){display:block}
 @media (max-width:800px){
   #stat .px-fold:where(.c-summary, .c-summary *){padding-top:16px;padding-bottom:16px}
@@ -1895,7 +1902,7 @@ $('moreB').onclick = () => moreSet(!$('more').classList.contains('on'));
 $('mm').addEventListener('click', e => { if (e.target.closest('.mi')) moreSet(false); });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#more')) moreSet(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') moreSet(false); });
-$('privB').onclick = () => window.open('https://gwangsik2980.github.io/timebank/' + (D.lang === 'en' ? '' : '#ko'), '_blank');
+$('privB').onclick = () => window.open('https://timebank-focus.pages.dev/' + (D.lang === 'en' ? '' : '#ko'), '_blank');
 function wipeAll() { const t = D.theme, lg = D.lang; D = blank(); D.theme = t; D.lang = lg; seed(D); save(); chartKey = ''; renderAll(); }
 function mSwap(title, body, btns, ctr) {
   const box = document.querySelector('.mdl-box'); box.classList.add('fade');
@@ -2239,7 +2246,7 @@ function slide(el, open, done) {
   if (!el || RM.matches) { if (done) done(); return; }
   const cs = getComputedStyle(el), h = el.offsetHeight + 'px', pt = cs.paddingTop, shut = { height: '0px', paddingTop: '0px', opacity: 0 }, full = { height: h, paddingTop: pt, opacity: 1 };
   el.style.overflow = 'hidden';
-  const a = el.animate(open ? [shut, full] : [full, shut], { duration: 340, easing: 'cubic-bezier(.22,1,.36,1)' });
+  const a = el.animate(open ? [shut, full] : [full, shut], { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)' });
   a.onfinish = a.oncancel = () => { el.style.overflow = ''; if (done) done(); };
 }
 const sumFold = S => `<div class="card box px-in px-sum px-fold c-summary${SUMOPEN ? ' open' : ''}"><button class="px-ft" aria-expanded="${SUMOPEN}"><h3>${KE('한 줄 요약', 'Summary')}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="px-fb"${SUMOPEN ? '' : ' hidden'}>${S.map(x => `<p>${x}</p>`).join('')}</div></div>`;
