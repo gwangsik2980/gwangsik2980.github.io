@@ -435,21 +435,26 @@ async function finishLogin(search){
 /* 12-08 회장 A안: 집 PC 서버(HUB)가 켜져 있으면 거기서 OneDrive 출입증을 받음 → Microsoft 로그인 창 없음.
    서버가 Microsoft 로그인을 들고 있음(취업본부 player.js). 꺼져 있거나 Tailscale 밖이면 4초 안에 포기하고 예전대로 */
 const HUB = "https://gwang-hq.panga-shiner.ts.net";
-let hubOff = 0, hubAsk = null;  // 실패하면 3분은 다시 묻지 않음(매번 기다리지 않게)
+let hubOff = 0, hubAsk = null, hubFail = false;  // 실패하면 3분은 다시 묻지 않음(매번 기다리지 않게)
+async function hubOnce(){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+  try { const r = await fetch(`${HUB}/api/player/token`, {method: "POST", signal: ac.signal, cache: "no-store"}); return r.ok ? await r.json() : null; }
+  catch { return null; } finally { clearTimeout(t); }
+}
 function hubToken(){
   if(Date.now() < hubOff) return Promise.resolve(null);
   return hubAsk ??= (async () => {
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
     try {
-      const r = await fetch(`${HUB}/api/player/token`, {method: "POST", signal: ac.signal, cache: "no-store"});
-      const j = r.ok ? await r.json() : null;
+      // 12-15 회장 A안: 폰 Tailscale이 잠깐 끊기는 순간이 많아 한 번 실패로 로그인 창을 띄우지 않고 2초 뒤 한 번 더
+      const j = (await hubOnce()) ?? await new Promise(r => setTimeout(r, 2000)).then(hubOnce);
       if(!j?.at) throw 0;
+      hubFail = false;
       const old = ls.get("tok", null);
       ls.set("tok", {at: j.at, rt: old?.rt, exp: j.exp, hub: true});  // Microsoft 갱신 열쇠(rt)는 남겨 둠
       ls.set("was", true); ls.set("scopev", SCOPE_V);
       return j.at;
-    } catch { hubOff = Date.now() + 180000; return null; }
-    finally { clearTimeout(t); hubAsk = null; }
+    } catch { hubOff = Date.now() + 180000; hubFail = true; return null; }
+    finally { hubAsk = null; }
   })();
 }
 let refreshing = null;
@@ -1374,10 +1379,14 @@ function showGate(msg){
   $("root").innerHTML = `<div class="gate">
     <div class="mid"><img class="icon" src="apple-touch-icon.png" alt=""><span class="lab">GWANG · Player</span><h1>내 음악, 어디서든</h1></div>
     <div class="end">
+    ${hubFail && ls.get("was", false) ? `<div class="warn">집 PC에 연결하지 못했어요. 폰 Tailscale이 켜져 있는지 확인해 주세요.</div>
+    <button class="btn white" id="retry">다시 시도</button>
+    ${CLIENT_ID ? `<button class="alt" id="go">Microsoft로 로그인</button>` : ""}` : `
     ${msg ? `<div class="warn">${esc(msg)}</div>` : ""}
     ${CLIENT_ID ? `<button class="btn white" id="go">Microsoft로 로그인</button>
-    <button class="alt" id="go2">창이 안 돌아오면 여기서 로그인</button>` : `<div class="warn">아직 앱 등록 전이에요. 파일 안 CLIENT_ID를 채워야 로그인할 수 있어요.</div>`}
+    <button class="alt" id="go2">창이 안 돌아오면 여기서 로그인</button>` : `<div class="warn">아직 앱 등록 전이에요. 파일 안 CLIENT_ID를 채워야 로그인할 수 있어요.</div>`}`}
     <span class="gw-copy" style="margin:14px 0 0">© 2026 GWANG. All rights reserved.</span></div></div>`;
+  if($("retry")) $("retry").onclick = () => { hubOff = 0; boot(); };
   if($("go")) $("go").onclick = () => login(false);
   if($("go2")) $("go2").onclick = async () => location.replace(await authUrl(false));  // 예전 방식(창 없이 이 화면에서)
 }
