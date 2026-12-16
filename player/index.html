@@ -1318,7 +1318,7 @@ function bind(){
   const f = $("full");
   if(f && !isWide()){  // 큰 화면 끌어 내려 닫기
     let sy = null, c = null, D = 1, p = 1, vy = 0, ly = 0, lt = 0;  // vy: 손가락 빠르기(px/ms, 아래 +)
-    f.onpointerdown = e => { f._drag = false; if(e.target.closest("button, .seek, .wheel, .smenu, .qlist") || f.scrollTop > 0) return;  // .qlist: 재생목록 안은 스크롤만(12-16 회장 "목록 스크롤하면 미니로 감") sy = ly = e.clientY; lt = e.timeStamp; vy = 0; c = null; p = 1; if(!e.target.closest(".disc-wrap")) f.setPointerCapture(e.pointerId); };  // 표지 위면 표지가 옆 밀기를 받게 잡지 않음
+    f.onpointerdown = e => { f._drag = false; if(e.target.closest("button, .seek, .wheel, .smenu, .qlist") || f.scrollTop > 0) return; sy = ly = e.clientY; lt = e.timeStamp; vy = 0; c = null; p = 1; if(!e.target.closest(".disc-wrap")) f.setPointerCapture(e.pointerId); };  // 표지 위면 표지가 옆 밀기를 받게 잡지 않음. .qlist: 재생목록 안은 스크롤만(12-16 회장 "목록 스크롤하면 미니로 감")
     const sw = () => document.querySelector(".disc-wrap")?._swiping;  // 표지를 옆으로 미는 중이면 내리기 안 함
     f.onpointermove = e => { if(sy === null) return; const dy = e.clientY - sy;
       const dt = e.timeStamp - lt; if(dt > 0){ vy = vy * .4 + (e.clientY - ly) / dt * .6; ly = e.clientY; lt = e.timeStamp; }
