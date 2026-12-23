@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#101010">
+<meta name="theme-color" content="#17181a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GWANG Player</title>
@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,500..900&display=swap">
 <style>
 :root{
-  --char:#151515;--ink:#121212;--text:#f2f2f0;--sub:#b4b4b0;--mute:#808080;
-  --line:#2f2f2f;--line-hi:#3d3d3d;--white:#f2f2f0;--r:12px;--r-sm:8px;--display:"Archivo","Pretendard",sans-serif;
+  --char:#121314;--ink:#121212;--text:#f2f2f0;--sub:#b4b4b0;--mute:#808080;
+  --line:#2a2c2f;--line-hi:#3a3c3f;--white:#f2f2f0;--r:12px;--r-sm:8px;--display:"Archivo","Pretendard",sans-serif;
   --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --spring:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;touch-action:manipulation}  /* 앱처럼: 두 번 톡톡 확대 막기 */
-body{margin:0;background:#101010;color:var(--text);font-family:Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.01em;overflow:hidden}
+body{margin:0;background:radial-gradient(ellipse 72% 82% at 50% 45%,#2c2d2f 0,#28292b 24%,#1f2021 44%,#18191a 60%,#121314 78%,#0b0b0c 100%) #17181a;color:var(--text);font-family:Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.01em;overflow:hidden}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}  /* 앱처럼: 길게 눌러도 글이 잡히지 않음, 검색칸만 예외(11-18 회장) */
 body::before{content:"";position:fixed;inset:0;background:var(--noise);opacity:.14;pointer-events:none;z-index:0}
 .lab{font-family:var(--display);font-stretch:125%;font-weight:700;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
@@ -148,9 +148,9 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .search svg{width:16px;height:16px;color:var(--mute);flex:none}
 .fchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 5.5px;flex:none;overscroll-behavior-x:contain}  /* 11-23 회장: 띠 아래 ~ '신곡' 글자 위 여백 = 검색칸 ~ 띠 위 여백(10px) — 아래 .ngw·.ngh 위 여백도 같이 줄임 */
 .fchips::-webkit-scrollbar{display:none}
-.fchip{flex:none;border:0;background:#232323;color:var(--text);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1;padding:9px 13px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:transform .14s,background-color .14s;-webkit-tap-highlight-color:transparent}
+.fchip{flex:none;border:0;background:#1f2123;color:var(--text);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1;padding:9px 13px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:transform .14s,background-color .14s;-webkit-tap-highlight-color:transparent}
 .fchip.on{background:var(--white);color:var(--ink);font-weight:600}
-.fchip.press{transform:scale(.95);background:#2e2e2e;transition-duration:.06s}
+.fchip.press{transform:scale(.95);background:#2a2c2f;transition-duration:.06s}
 .fchip.on.press{background:#d8d8d6}
 .search input{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:16px;padding:9px 0;outline:none}
 .row{display:flex;align-items:center;gap:8px;padding:6px 6px 6px calc(6px + var(--d,0) * 16px);border-radius:var(--r-sm);min-height:42px;cursor:pointer;user-select:none}
@@ -201,7 +201,7 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .sub{font-size:12px;color:var(--mute);margin:14px 6px 4px}
 
 /* 미니 플레이어 */
-.mini{flex:none;margin:6px 10px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:#0b0b0b;cursor:pointer}
+.mini{flex:none;margin:6px 10px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:#121314;cursor:pointer}
 .mini .mslide{flex:1;min-width:0;display:flex;align-items:center;gap:11px}
 .mini .art{width:46px;height:46px;border-radius:8px}
 .mini .mid{flex:1;min-width:0;font-size:14px}
@@ -212,9 +212,9 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .mini .nx svg{width:20px;height:20px}
 
 /* 큰 재생 화면 */
-.full{background:#121212;display:flex;flex-direction:column;padding:0 24px 24px;overflow-x:hidden}
+.full{background:#121314;display:flex;flex-direction:column;padding:0 24px 24px;overflow-x:hidden}
 .full>*{flex-shrink:0}
-.app.phone .full{position:fixed;inset:0;height:var(--appH);z-index:5;visibility:hidden;pointer-events:none;background:rgba(18,18,18,var(--p,0));overflow-y:auto;touch-action:pan-y;padding-top:env(safe-area-inset-top);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.app.phone .full{position:fixed;inset:0;height:var(--appH);z-index:5;visibility:hidden;pointer-events:none;background:rgba(18,19,20,var(--p,0));overflow-y:auto;touch-action:pan-y;padding-top:env(safe-area-inset-top);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .app.phone .full.open{visibility:visible;pointer-events:auto;--p:1}
 /* 열고 닫기(11-18 회장, 유튜브 뮤직처럼): 표지 하나가 미니 표지 ↔ 큰 표지 사이를 커졌다 작아졌다(JS가 --p·--o·표지 transform), 나머지는 흐려졌다 나타남 */
 .app.phone .full .inner>:not(.disc-wrap):not(.smenu){opacity:var(--o,1)}
@@ -286,7 +286,7 @@ html.sat body::before{position:absolute;height:var(--appH)}
 .ql.now .eq{display:flex}
 .ql.bad{opacity:.38}
 .ql.two{height:56px}
-.ql .th{position:relative;flex:none;width:40px;height:40px;border-radius:4px;background:#262626;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.ql .th{position:relative;flex:none;width:40px;height:40px;border-radius:4px;background:#1f2123;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute)}
 .ql .th svg{width:16px;height:16px}
 .ql .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ql .th .eq{position:absolute;inset:0;margin:auto;z-index:1}
@@ -302,7 +302,7 @@ html.sat body::before{position:absolute;height:var(--appH)}
 /* 11-21 회장 "좌우로 넘길 때 깜빡임": 아이폰이 화면 밖 표지를 비웠다가 들어올 때 따로 풀어 한 장면 까맣게 비었음 → 장마다 따로 그려 두고(translateZ), 표지는 풀린 뒤 그림(decoding sync) */
 .ngpage{flex:none;width:100%;box-sizing:border-box;scroll-snap-align:start;transform:translateZ(0);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 6px;align-content:start}
 .app.wide .ngpage{grid-template-columns:repeat(5,1fr)}
-.ng{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#1d1d1d;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mute);transition:transform .32s var(--spring),filter .32s var(--spring);-webkit-tap-highlight-color:transparent}
+.ng{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#1b1d1f;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--mute);transition:transform .32s var(--spring),filter .32s var(--spring);-webkit-tap-highlight-color:transparent}
 .ng>svg{width:26px;height:26px}
 .ng img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .ng:not(.more)::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 52%,rgba(0,0,0,.78))}

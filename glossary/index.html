@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="구매 직무 면접 전에 알아둘 용어 65개. 실무 장면과 면접 활용 예시까지.">
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#17181a">
 <style>html,body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>GWANG 구매 용어집</title>
 <link rel="apple-touch-icon" href="/glossary/apple-touch-icon.png">
@@ -16,10 +16,10 @@
 <style>
 /* 레이아웃: 왼쪽 190px 영문 라벨(스틸 막대) + 오른쪽 본문, 최대 폭 960px. 차콜 벽 위 콘크리트 노이즈. 단일 다크 룩. */
 :root{
-  --char:#151515; --char-2:#1d1d1d; --panel:#242424;
+  --char:#17181a; --char-2:rgba(18,19,20,.55); --panel:#121314;
   --stucco:#5f5f5b; --stucco-lo:#464643; --ink:#121212;
   --text:#f2f2f0; --sub:#b4b4b0; --mute:#808080;
-  --line:#2f2f2f; --line-hi:#3d3d3d;
+  --line:rgba(255,255,255,.12); --line-hi:rgba(255,255,255,.18);
   --steel:linear-gradient(180deg,#e4e4e2 0%,#b4b4b1 38%,#d8d8d5 55%,#9d9d99 100%);
   --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --f-body:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -29,7 +29,8 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px) + 120px)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{background:var(--char);color:var(--text);font-family:var(--f-body);font-size:16px;line-height:1.7;letter-spacing:-0.01em;word-break:keep-all;overflow-wrap:break-word;position:relative}
+html{background:var(--char)}html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 72% 82% at 50% 45%,#2c2d2f 0,#28292b 24%,#1f2021 44%,#18191a 60%,#121314 78%,#0b0b0c 100%)}  /* 뒷배경 = 기본 톤(DESIGN.md 2절) */
+body{color:var(--text);font-family:var(--f-body);font-size:16px;line-height:1.7;letter-spacing:-0.01em;word-break:keep-all;overflow-wrap:break-word;position:relative}
 body::before{content:"";position:fixed;inset:0;background-image:var(--noise);opacity:.16;mix-blend-mode:overlay;pointer-events:none;z-index:0}
 .wrap{max-width:960px;margin:0 auto;padding-inline:24px;position:relative;z-index:1}
 a{color:inherit}
@@ -53,7 +54,7 @@ a{color:inherit}
 .meta b{font-family:var(--f-disp);font-stretch:112%;font-weight:800;color:var(--text);font-size:22px;letter-spacing:.02em;margin-right:6px;font-variant-numeric:tabular-nums}
 
 /* 고정 툴바 */
-.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(21,21,21,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(23,24,26,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;flex-direction:column;gap:10px;padding-block:12px}
 .search{display:flex;gap:8px;align-items:center}
 .search input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line-hi);border-radius:2px;color:var(--text);font:inherit;font-size:15px;padding:9px 12px}
