@@ -148,9 +148,9 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .search svg{width:16px;height:16px;color:var(--mute);flex:none}
 .fchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 16px 5.5px;flex:none;overscroll-behavior-x:contain}  /* 11-23 회장: 띠 아래 ~ '신곡' 글자 위 여백 = 검색칸 ~ 띠 위 여백(10px) — 아래 .ngw·.ngh 위 여백도 같이 줄임 */
 .fchips::-webkit-scrollbar{display:none}
-.fchip{flex:none;border:0;background:#1f2123;color:var(--text);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1;padding:9px 13px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:transform .14s,background-color .14s;-webkit-tap-highlight-color:transparent}
+.fchip{flex:none;border:0;background:rgba(255,255,255,.13);color:var(--text);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1;padding:9px 15px;border-radius:99px;cursor:pointer;white-space:nowrap;transition:transform .14s,background-color .14s;-webkit-tap-highlight-color:transparent}
 .fchip.on{background:var(--white);color:var(--ink);font-weight:600}
-.fchip.press{transform:scale(.95);background:#2a2c2f;transition-duration:.06s}
+.fchip.press{transform:scale(.95);background:rgba(255,255,255,.2);transition-duration:.06s}
 .fchip.on.press{background:#d8d8d6}
 .search input{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:16px;padding:9px 0;outline:none}
 .row{display:flex;align-items:center;gap:8px;padding:6px 6px 6px calc(6px + var(--d,0) * 16px);border-radius:var(--r-sm);min-height:42px;cursor:pointer;user-select:none}
