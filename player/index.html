@@ -158,7 +158,8 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .row .ttl{flex:1;min-width:0}
 .row.song .ttl{flex:0 1 auto}.row.song .sp{flex:1}  /* 제목 바로 오른쪽에 최근 신곡 점이 붙게 */
 .nd{flex:none;width:6px;height:6px;border-radius:50%;background:var(--white);margin-left:6px;display:inline-block}  /* 최근 신곡 묶음 흰 점(11-26) */
-.row .nd{margin-left:-2px}.ql .tt .tl{display:flex;align-items:center;min-width:0}.ql .tt .tl .ttl{flex:0 1 auto}
+.sv{display:none;flex:none;width:13px;height:13px;margin-left:6px}.sv.on{display:inline-block;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='11' fill='%23b4b4b0'/><path d='M12 6.5v10.5M7.5 12.7 12 17.2l4.5-4.5' stroke='%23121212' stroke-width='2.4'/></svg>") center/contain no-repeat}  /* 폰에 저장한 곡(12-26 회장) — 큰 화면 다운로드 아이콘과 같은 모양 */
+.row .nd,.row .sv{margin-left:-2px}.ql .tt .tl{display:flex;align-items:center;min-width:0}.ql .tt .tl .ttl{flex:0 1 auto}
 .chev{flex:none;width:14px;color:var(--mute);font-size:16px;line-height:1;text-align:center;transition:transform .35s var(--spring)}
 .node.open>.row .chev{transform:rotate(90deg)}
 .fic{flex:none;width:17px;height:17px;color:var(--sub)}
@@ -240,8 +241,9 @@ html.sat body::before{position:absolute;height:var(--appH)}
 .app.phone .full.drag{transition:none}
 .full .inner{width:min(100%,420px);margin:0 auto;display:flex;flex-direction:column;position:relative}
 .ib.more{width:32px;height:32px;margin-right:-6px;color:var(--sub);position:relative}
-.ib.more svg{width:20px;height:20px}
-.ib.more.on::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--white)}  /* 폰에 저장하는 중 */
+.ib.more svg{width:22px;height:22px}.ib.more circle,.ib.more path{transition:fill .25s,stroke .25s}
+.ib.more.has circle{fill:var(--white);stroke:var(--white)}.ib.more.has path{stroke:var(--ink)}  /* 지금 곡을 폰에 저장했으면 흰색으로 참(12-26 회장) */
+.ib.more.on::after{content:"";position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:var(--white)}  /* 폰에 저장하는 중 */
 .smenu{position:absolute;right:0;top:52px;z-index:8;width:max-content;background:rgba(35,35,35,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .16s,transform .2s var(--spring)}
 .smenu.open{opacity:1;transform:none;pointer-events:auto}
 .smenu button small{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub)}
@@ -513,7 +515,7 @@ async function loadTree(){
   if(ALL.length && !offline) dropSaved([...saved].filter(id => !byId(id)));  // OneDrive에서 지운 곡은 폰에서도 지움
 }
 /* ───────── 폰에 저장(12-26 회장) ─────────
-   큰 화면 점 세 개 → 이 곡·재생목록을 이 기기에 담아 둠(Cache Storage 'gwp-songs', 곡 ~song/id · 표지 ~cover/id).
+   큰 화면 다운로드 아이콘 → 이 곡·재생목록을 이 기기에 담아 둠(Cache Storage 'gwp-songs', 곡 ~song/id · 표지 ~cover/id).
    저장한 곡은 인터넷이 돼도 담아 둔 파일로 틂. 인터넷이 끊기면(offline) 목록·재생목록에 저장한 곡만 남기고, 돌아오면 원래대로.
    화면 자체는 sw.js가 담아 둠 */
 let offline = false, saved = new Set(), FULL = {kids: [], songs: []}, cutQ = null;
@@ -938,7 +940,7 @@ const I = {
   next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6v12l9-6zM16 6h2v12h-2z"/></svg>',
   shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6C14.3 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.3 0 2.2-.4 3-1.2M14 8.2c.8-.8 1.7-1.2 3.5-1.2H21M18 4l3 3-3 3"/></svg>',
   rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg>',
-  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.6v8.4M8.4 12.4 12 16l3.6-3.6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   folder: '<svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.8L9.8 5H4.5A1.5 1.5 0 0 0 3 6.5z"/></svg>',
@@ -978,7 +980,7 @@ function setNode(node, on, anim){
 function songRow(s, d, showPath){
   const on = song() === s || (song() && song().id === s.id);
   return `<div class="row song${on ? " on" : ""}${shown ? "" : " paused"}${rOf(s.id) === -1 ? " bad" : ""}" style="--d:${d}" data-song="${esc(s.id)}">
-    <span class="ttl" title="${esc(s.t)}">${esc(s.t)}${showPath ? `<div class="meta ttl">${esc(crumbOf(s.path))}</div>` : ""}</span>${dot(s)}<span class="sp"></span>
+    <span class="ttl" title="${esc(s.t)}">${esc(s.t)}${showPath ? `<div class="meta ttl">${esc(crumbOf(s.path))}</div>` : ""}</span>${dot(s)}${mark(s)}<span class="sp"></span>
     <span class="eq"><i></i><i></i><i></i></span><span class="meta">${s.d ? fmt(s.d) : ""}</span></div>`;
 }
 function treeHtml(){
@@ -1024,8 +1026,9 @@ function fullScreen(){
     <div class="upnext"><div class="sub"><span>재생목록</span><span>${cur + 1} / ${queue.length}</span></div>
       <div class="qlist" id="qlist">${qlistHtml()}</div></div></div></div>`;
 }
-// 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 점 세 개 → 이 곡·재생목록 저장/지우기. 저장하는 동안 점 옆 흰 점
-const moreBtn = () => `<button class="ib more${saving ? " on" : ""}" data-a="more" title="더보기" aria-haspopup="true">${I.more}</button>`;
+const mark = s => `<i class="sv${saved.has(s.id) ? " on" : ""}" data-sv="${esc(s.id)}"></i>`;  // 목록의 저장한 곡 표시
+// 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 다운로드 아이콘(지금 곡을 저장했으면 흰색) → 이 곡·재생목록 저장/지우기. 저장하는 동안 옆에 흰 점
+const moreBtn = () => `<button class="ib more${saving ? " on" : ""}${saved.has(song()?.id) ? " has" : ""}" data-a="more" title="폰에 저장" aria-haspopup="true">${I.dl}</button>`;
 const mb = l => { const v = l.reduce((a, s) => a + (s.z || 0), 0) / 1e6; return v >= 1000 ? (v / 1000).toFixed(1) + "GB" : Math.max(1, Math.round(v)) + "MB"; };
 function saveMenuIn(){
   const s = song(), left = queue.filter(x => !saved.has(x.id)), has = queue.length - left.length;
@@ -1035,7 +1038,8 @@ function saveMenuIn(){
 }
 const saveMenu = () => `<div class="smenu" id="smenu" role="menu" aria-label="폰에 저장">${saveMenuIn()}</div>`;
 function paintSave(){
-  document.querySelectorAll(".ib.more").forEach(b => b.classList.toggle("on", !!saving));
+  document.querySelectorAll(".ib.more").forEach(b => { b.classList.toggle("on", !!saving); b.classList.toggle("has", saved.has(song()?.id)); });
+  document.querySelectorAll("[data-sv]").forEach(i => i.classList.toggle("on", saved.has(i.dataset.sv)));
   const m = $("smenu"); if(m && song()) m.innerHTML = saveMenuIn();
 }
 document.addEventListener("click", e => {
@@ -1071,7 +1075,7 @@ let pressI = null;
 function qlistHtml(){
   const eq = `<span class="eq"><i></i><i></i><i></i></span>`;
   return queue.map((x, i) => { const now = i === cur, [t, a] = artistOf(x.t);
-    return `<div class="ql two${now ? " now" : ""}${rOf(x.id) === -1 ? " bad" : ""}" data-i="${i}"><span class="th" data-c="${i}">${I.note}${now ? eq : ""}</span><span class="tt"><span class="tl"><span class="ttl">${esc(t)}</span>${dot(x)}</span><span class="a ttl">${esc(a)}</span></span><span class="meta">${x.d ? fmt(x.d) : ""}</span></div>`; }).join("");
+    return `<div class="ql two${now ? " now" : ""}${rOf(x.id) === -1 ? " bad" : ""}" data-i="${i}"><span class="th" data-c="${i}">${I.note}${now ? eq : ""}</span><span class="tt"><span class="tl"><span class="ttl">${esc(t)}</span>${dot(x)}${mark(x)}</span><span class="a ttl">${esc(a)}</span></span><span class="meta">${x.d ? fmt(x.d) : ""}</span></div>`; }).join("");
 }
 function bindList(){
   const L = $("qlist"); if(!L) return;
@@ -1148,7 +1152,7 @@ function newGridHtml(){
   for(let i = 0; i < items.length; i += per) pages.push(items.slice(i, i + per));
   const tile = s => { if(!s) return `<div class="ng more${newOpen ? " open" : ""}" data-ngmore role="button" aria-label="${newOpen ? "신곡 목록 접기" : "신곡 전체 보기"}" title="${newOpen ? "접기" : "전체 보기"}"><span class="dots"><i></i><i></i><i></i></span></div>`;
     const now = song()?.id === s.id, u = covFresh(s.id) && covAll[s.id].medium.url;
-    return `<div class="ng${now ? " now" : ""}" data-song="${esc(s.id)}" data-nc="${esc(s.id)}">${u ? `<img alt="" src="${esc(u)}" onerror="this.remove()">` : I.note}${now ? `<span class="eq"><i></i><i></i><i></i></span>` : ""}<span class="nt"><span class="ntx">${esc(artistOf(s.t)[0])}</span>${dot(s)}</span></div>`; };
+    return `<div class="ng${now ? " now" : ""}" data-song="${esc(s.id)}" data-nc="${esc(s.id)}">${u ? `<img alt="" src="${esc(u)}" onerror="this.remove()">` : I.note}${now ? `<span class="eq"><i></i><i></i><i></i></span>` : ""}<span class="nt"><span class="ntx">${esc(artistOf(s.t)[0])}</span>${dot(s)}${mark(s)}</span></div>`; };
   return `<div class="ngw${shown ? "" : " paused"}"><div class="ngh"><span class="ttl">신곡</span><span class="cnt">${songs.length}</span>${ppBtn("xs", `data-pf="${esc(nf.path)}" title="신곡 전체 재생"`, shown && shownQ === nf.path)}</div>
     <div class="ngp">${pages.map(pg => `<div class="ngpage">${pg.map(tile).join("")}</div>`).join("")}</div>
     ${pages.length > 1 ? `<div class="ngdots">${pages.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>` : ""}
