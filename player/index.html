@@ -243,6 +243,8 @@ html.sat body::before{position:absolute;height:var(--appH)}
 .ib.more{width:32px;height:32px;margin-right:-6px;color:var(--sub);position:relative}
 .ib.more svg{width:22px;height:22px}.ib.more circle,.ib.more path{transition:fill .25s,stroke .25s}
 .ib.more.has circle{fill:var(--white);stroke:var(--white)}.ib.more.has path{stroke:var(--ink)}  /* 지금 곡을 폰에 저장했으면 흰색으로 참(12-26 회장) */
+.ib.more .rg{opacity:0;stroke-dasharray:100px;stroke-dashoffset:calc((100 - var(--pr,0)) * 1px);stroke-linecap:butt;stroke:var(--white);stroke-width:2.2;transition:stroke-dashoffset .3s linear}
+.ib.more.ing .rg{opacity:1}.ib.more.ing{color:var(--text)}.ib.more.ing circle:not(.rg){stroke:var(--line-hi)}  /* 저장하는 동안 동그라미 테두리가 받은 만큼 채워짐(12-26 회장) */
 .smenu{position:absolute;right:0;top:52px;z-index:8;width:max-content;background:rgba(35,35,35,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .16s,transform .2s var(--spring)}
 .smenu.open{opacity:1;transform:none;pointer-events:auto}
 .smenu button small{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub)}
@@ -562,15 +564,17 @@ async function goOnline(){
 const checkNet = () => { if(saved.size && !offline) netOk().then(ok => ok || goOffline()); };  // 곡을 못 받았을 때: 인터넷 탓이면 저장한 곡으로
 addEventListener("offline", goOffline); addEventListener("online", goOnline);
 
-let saving = null;  // 저장하는 중 {n 끝낸 곡, all 전체 곡, ac 멈추기}
+let saving = null;  // 저장하는 중 {n 끝낸 곡, part 지금 곡 받은 만큼(0~1), all 전체 곡, ac 멈추기}
 const seen = () => document.hidden ? new Promise(r => document.addEventListener("visibilitychange", r, {once: true})) : null;
 async function saveOne(s, ac){
   for(let i = 0; ; i++){
     try {
       const r = await fetch(await streamUrl(s), {signal: ac.signal});
       if(!r.ok){ delete urls[s.id]; throw new Error("곡을 받지 못했어요"); }
+      const rd = r.body.getReader(), buf = []; let got = 0;  // 받은 만큼 아이콘 테두리를 채우려고 나눠 받음
+      for(let c; !(c = await rd.read()).done;){ buf.push(c.value); got += c.value.length; if(saving && s.z){ saving.part = Math.min(1, got / s.z); paintRing(); } }
       const box = await songBox();
-      await box.put(boxKey("song", s.id), r);
+      await box.put(boxKey("song", s.id), new Response(new Blob(buf, {type: "audio/mpeg"}), {headers: {"Content-Type": "audio/mpeg"}}));
       saved.add(s.id);
       try { const u = await coverOf(s), c = u && await fetch(u, {signal: ac.signal, cache: "no-store"});  /* 화면에 띄우며 브라우저가 담아 둔 그림은 꺼내 쓸 수 없어 새로 받음 */ if(c?.ok){ await box.put(boxKey("cover", s.id), c); delete localCov[s.id]; } } catch {}
       return;
@@ -582,9 +586,9 @@ async function saveOne(s, ac){
 }
 async function saveSongs(list){
   list = list.filter(s => !saved.has(s.id)); if(saving || !list.length) return;
-  const job = saving = {n: 0, all: list.length, ac: new AbortController()}; paintSave();
+  const job = saving = {n: 0, part: 0, all: list.length, ac: new AbortController()}; paintSave();
   navigator.storage?.persist?.().catch(() => {});  // 폰이 마음대로 지우지 않게 부탁
-  try { for(const s of list){ await saveOne(s, job.ac); job.n++; paintSave(); } }
+  try { for(const s of list){ await saveOne(s, job.ac); job.n++; job.part = 0; paintSave(); } await new Promise(r => setTimeout(r, 350)); }  // 테두리가 다 찬 뒤 꽉 찬 모양으로
   catch(e){ if(!job.ac.signal.aborted) toast(e.name === "QuotaExceededError" ? "폰 저장 공간이 모자라요" : "저장하다 끊겼어요 — 다시 눌러 주세요"); }
   saving = null; paintSave();
 }
@@ -939,7 +943,7 @@ const I = {
   next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6v12l9-6zM16 6h2v12h-2z"/></svg>',
   shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6C14.3 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.3 0 2.2-.4 3-1.2M14 8.2c.8-.8 1.7-1.2 3.5-1.2H21M18 4l3 3-3 3"/></svg>',
   rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg>',
-  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.6v8.4M8.4 12.4 12 16l3.6-3.6"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><circle class="rg" cx="12" cy="12" r="9.2" pathLength="100" transform="rotate(-90 12 12)"/><path d="M12 7.6v8.4M8.4 12.4 12 16l3.6-3.6"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   folder: '<svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.8L9.8 5H4.5A1.5 1.5 0 0 0 3 6.5z"/></svg>',
@@ -1027,17 +1031,19 @@ function fullScreen(){
 }
 const mark = s => `<i class="sv${saved.has(s.id) ? " on" : ""}" data-sv="${esc(s.id)}"></i>`;  // 목록의 저장한 곡 표시
 // 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 다운로드 아이콘(지금 곡을 저장했으면 흰색) → 이 곡·재생목록 저장/지우기
-const moreBtn = () => `<button class="ib more${saved.has(song()?.id) ? " has" : ""}" data-a="more" title="폰에 저장" aria-haspopup="true">${I.dl}</button>`;
+const savePr = () => saving ? Math.min(100, (saving.n + saving.part) / saving.all * 100).toFixed(1) : 0;  // 테두리 채운 만큼(재생목록이면 전체 가운데)
+const paintRing = () => document.querySelectorAll(".ib.more").forEach(b => b.style.setProperty("--pr", savePr()));
+const moreBtn = () => `<button class="ib more${saving ? " ing" : saved.has(song()?.id) ? " has" : ""}" style="--pr:${savePr()}" data-a="more" title="폰에 저장" aria-haspopup="true">${I.dl}</button>`;
 const mb = l => { const v = l.reduce((a, s) => a + (s.z || 0), 0) / 1e6; return v >= 1000 ? (v / 1000).toFixed(1) + "GB" : Math.max(1, Math.round(v)) + "MB"; };
 function saveMenuIn(){
-  const s = song(), left = queue.filter(x => !saved.has(x.id)), has = queue.length - left.length;
+  const s = song(), left = queue.filter(x => !saved.has(x.id));
   const item = (k, t, r = "", c = "") => `<button data-save="${k}" role="menuitem" class="${c}">${t}${r ? `<small>${r}</small>` : ""}</button>`;
   return (saving ? item("stop", "멈추기", `${saving.n} / ${saving.all}`) : (offline || saved.has(s.id) ? "" : item("one", "이 곡 저장", mb([s]))) + (!offline && queue.length > 1 && left.length ? item("list", "재생목록 저장", `${left.length}곡 · ${mb(left)}`) : ""))
-    + (saving ? "" : (saved.has(s.id) ? item("delone", "이 곡 지우기", "", "off") : "") + (has > 1 ? item("dellist", `저장한 ${has}곡 지우기`, "", "off") : ""));
+    + (!saving && saved.has(s.id) ? item("delone", "이 곡 지우기", "", "off") : "");
 }
 const saveMenu = () => `<div class="smenu" id="smenu" role="menu" aria-label="폰에 저장">${saveMenuIn()}</div>`;
 function paintSave(){
-  document.querySelectorAll(".ib.more").forEach(b => b.classList.toggle("has", saved.has(song()?.id)));
+  document.querySelectorAll(".ib.more").forEach(b => { b.classList.toggle("ing", !!saving); b.classList.toggle("has", !saving && saved.has(song()?.id)); }); paintRing();
   document.querySelectorAll("[data-sv]").forEach(i => i.classList.toggle("on", saved.has(i.dataset.sv)));
   const m = $("smenu"); if(m && song()) m.innerHTML = saveMenuIn();
 }
@@ -1045,15 +1051,14 @@ document.addEventListener("click", e => {
   const m = $("smenu"); if(!m) return;
   const k = e.target.closest("[data-save]")?.dataset.save;
   if(k){
-    const s = song(), has = queue.filter(x => saved.has(x.id));
+    const s = song();
     if(k === "one") saveSongs([s]);
     if(k === "list") saveSongs(queue);
     if(k === "stop") saving?.ac.abort();
     if(k === "delone") dropSaved([s.id]);
-    if(k === "dellist" && confirm(`폰에 저장한 ${has.length}곡을 지울까요?`)) dropSaved(has.map(x => x.id));
     return;
   }
-  if(e.target.closest('[data-a="more"]')){ if(!m.classList.contains("open")) paintSave(); m.classList.toggle("open"); return; }  // 한 번 더 누르면 닫힘
+  if(e.target.closest('[data-a="more"]')){ if(!m.classList.contains("open")) paintSave(); m.classList.toggle("open", !m.classList.contains("open") && !!m.innerHTML); return; }  // 한 번 더 누르면 닫힘
   if(!e.target.closest("#smenu")) m.classList.remove("open");
 }, true);  // 캡처: 버튼 클릭은 bind()에서 stopPropagation 되므로
 function volHtml(){
