@@ -158,7 +158,7 @@ html.sa .app.phone>.hd{padding-top:19px}  /* 홈 화면 앱: 아이콘 윗선이
 .row .ttl{flex:1;min-width:0}
 .row.song .ttl{flex:0 1 auto}.row.song .sp{flex:1}  /* 제목 바로 오른쪽에 최근 신곡 점이 붙게 */
 .nd{flex:none;width:6px;height:6px;border-radius:50%;background:var(--white);margin-left:6px;display:inline-block}  /* 최근 신곡 묶음 흰 점(11-26) */
-.sv{display:none;flex:none;width:13px;height:13px;margin-left:6px}.sv.on{display:inline-block;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='11' fill='%23b4b4b0'/><path d='M12 6.5v10.5M7.5 12.7 12 17.2l4.5-4.5' stroke='%23121212' stroke-width='2.4'/></svg>") center/contain no-repeat}  /* 폰에 저장한 곡(12-26 회장) — 큰 화면 다운로드 아이콘과 같은 모양 */
+.sv{display:none;flex:none;width:13px;height:13px;margin-left:6px}.sv.on{display:inline-block;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='11' fill='%23b4b4b0'/><path d='M7 12.4l3.5 3.5L17 8.8' stroke='%23121212' stroke-width='2.4'/></svg>") center/contain no-repeat}  /* 폰에 저장한 곡(12-26 회장) — 동그라미 안 체크 */
 .row .nd,.row .sv{margin-left:-2px}.ql .tt .tl{display:flex;align-items:center;min-width:0}.ql .tt .tl .ttl{flex:0 1 auto}
 .chev{flex:none;width:14px;color:var(--mute);font-size:16px;line-height:1;text-align:center;transition:transform .35s var(--spring)}
 .node.open>.row .chev{transform:rotate(90deg)}
@@ -243,7 +243,6 @@ html.sat body::before{position:absolute;height:var(--appH)}
 .ib.more{width:32px;height:32px;margin-right:-6px;color:var(--sub);position:relative}
 .ib.more svg{width:22px;height:22px}.ib.more circle,.ib.more path{transition:fill .25s,stroke .25s}
 .ib.more.has circle{fill:var(--white);stroke:var(--white)}.ib.more.has path{stroke:var(--ink)}  /* 지금 곡을 폰에 저장했으면 흰색으로 참(12-26 회장) */
-.ib.more.on::after{content:"";position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:var(--white)}  /* 폰에 저장하는 중 */
 .smenu{position:absolute;right:0;top:52px;z-index:8;width:max-content;background:rgba(35,35,35,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .16s,transform .2s var(--spring)}
 .smenu.open{opacity:1;transform:none;pointer-events:auto}
 .smenu button small{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub)}
@@ -1027,8 +1026,8 @@ function fullScreen(){
       <div class="qlist" id="qlist">${qlistHtml()}</div></div></div></div>`;
 }
 const mark = s => `<i class="sv${saved.has(s.id) ? " on" : ""}" data-sv="${esc(s.id)}"></i>`;  // 목록의 저장한 곡 표시
-// 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 다운로드 아이콘(지금 곡을 저장했으면 흰색) → 이 곡·재생목록 저장/지우기. 저장하는 동안 옆에 흰 점
-const moreBtn = () => `<button class="ib more${saving ? " on" : ""}${saved.has(song()?.id) ? " has" : ""}" data-a="more" title="폰에 저장" aria-haspopup="true">${I.dl}</button>`;
+// 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 다운로드 아이콘(지금 곡을 저장했으면 흰색) → 이 곡·재생목록 저장/지우기
+const moreBtn = () => `<button class="ib more${saved.has(song()?.id) ? " has" : ""}" data-a="more" title="폰에 저장" aria-haspopup="true">${I.dl}</button>`;
 const mb = l => { const v = l.reduce((a, s) => a + (s.z || 0), 0) / 1e6; return v >= 1000 ? (v / 1000).toFixed(1) + "GB" : Math.max(1, Math.round(v)) + "MB"; };
 function saveMenuIn(){
   const s = song(), left = queue.filter(x => !saved.has(x.id)), has = queue.length - left.length;
@@ -1038,7 +1037,7 @@ function saveMenuIn(){
 }
 const saveMenu = () => `<div class="smenu" id="smenu" role="menu" aria-label="폰에 저장">${saveMenuIn()}</div>`;
 function paintSave(){
-  document.querySelectorAll(".ib.more").forEach(b => { b.classList.toggle("on", !!saving); b.classList.toggle("has", saved.has(song()?.id)); });
+  document.querySelectorAll(".ib.more").forEach(b => b.classList.toggle("has", saved.has(song()?.id)));
   document.querySelectorAll("[data-sv]").forEach(i => i.classList.toggle("on", saved.has(i.dataset.sv)));
   const m = $("smenu"); if(m && song()) m.innerHTML = saveMenuIn();
 }
