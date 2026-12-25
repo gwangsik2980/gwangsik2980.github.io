@@ -241,15 +241,16 @@ html.sat body::before{position:absolute;height:var(--appH)}
 .full .inner{width:min(100%,420px);margin:0 auto;display:flex;flex-direction:column;position:relative}
 .ib.more{width:32px;height:32px;margin-right:-6px;color:var(--sub);position:relative}
 .ib.more svg{width:20px;height:20px}
-.ib.more.on::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--white)}  /* 타이머 켜짐 */
+.ib.more.on::after{content:"";position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--white)}  /* 폰에 저장하는 중 */
 .smenu{position:absolute;right:0;top:52px;z-index:8;width:max-content;background:rgba(35,35,35,.72);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:0;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .16s,transform .2s var(--spring)}
 .smenu.open{opacity:1;transform:none;pointer-events:auto}
 .smenu .sh{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line-hi);font-size:15px;font-weight:600;color:var(--text)}
 .smenu .sh svg{width:18px;height:18px;flex:none}
-.smenu .sh small{font-variant-numeric:tabular-nums;font-size:12px;font-weight:500;color:var(--mute)}
-.smenu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:15px;padding:9px 14px;cursor:pointer}
+.smenu .sh small{font-variant-numeric:tabular-nums;font-size:13px;font-weight:500;color:var(--sub)}
+.smenu button small{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub)}
+.smenu button{display:flex;align-items:baseline;justify-content:space-between;gap:16px;white-space:nowrap;width:100%;text-align:left;background:none;border:0;color:var(--text);font:inherit;font-size:15px;padding:9px 14px;cursor:pointer}
 .smenu button:active{background:rgba(255,255,255,.06)}
-.smenu button.off{color:var(--mute);border-top:1px solid var(--line-hi)}
+.smenu button.off{color:var(--sub);border-top:1px solid var(--line-hi)}
 .grab{width:38px;height:4px;border-radius:2px;background:var(--line-hi);margin:12px auto 0}
 .app.wide .full{width:380px;flex:none;border-left:1px solid var(--line);padding-top:4px;overflow-y:auto;background:transparent}
 .full h2{margin:0;font-size:19px;line-height:1.35}
@@ -463,7 +464,7 @@ async function token(force){
   if(t && !force && t.exp - 60000 > Date.now()) return t.at;
   // Microsoft 갱신 열쇠가 살아 있으면 그걸로(빠름), 없거나 하루 지나 끊겼으면 집 PC 서버
   if(t?.rt){
-    refreshing ??= tokenCall({grant_type: "refresh_token", refresh_token: t.rt}).catch(() => { const o = ls.get("tok", null); if(o) ls.set("tok", {...o, rt: null}); return null; }).finally(() => refreshing = null);
+    refreshing ??= tokenCall({grant_type: "refresh_token", refresh_token: t.rt}).catch(e => { if(e.name === "TypeError") return null;  /* 인터넷이 끊겨 못 물어본 것 — 열쇠는 그대로 둠(12-26) */ const o = ls.get("tok", null); if(o) ls.set("tok", {...o, rt: null}); return null; }).finally(() => refreshing = null);
     const at = await refreshing;
     if(at) return at;
   }
@@ -473,6 +474,7 @@ async function token(force){
   return null;
 }
 async function graph(path, opt = {}){
+  if(offline) throw new Error("인터넷에 연결되어 있지 않아요");
   for(let i = 0; i < 2; i++){
     const at = await token(i > 0);
     if(!at) throw Object.assign(new Error("로그인이 필요해요"), {login: true});
@@ -510,7 +512,88 @@ const enc = p => p.split("/").map(encodeURIComponent).join("/");
 async function loadTree(){
   const t = await readFolder(`/me/drive/root:/${enc(MUSIC)}:/children?$top=999`, "", 0);
   urlsAt = Date.now();
-  setTree(t); ls.set("tree", t);
+  FULL = t; showTree(); ls.set("tree", t);
+  if(ALL.length && !offline) dropSaved([...saved].filter(id => !byId(id)));  // OneDrive에서 지운 곡은 폰에서도 지움
+}
+/* ───────── 폰에 저장(12-26 회장) ─────────
+   큰 화면 점 세 개 → 이 곡·재생목록을 이 기기에 담아 둠(Cache Storage 'gwp-songs', 곡 ~song/id · 표지 ~cover/id).
+   저장한 곡은 인터넷이 돼도 담아 둔 파일로 틂. 인터넷이 끊기면(offline) 목록·재생목록에 저장한 곡만 남기고, 돌아오면 원래대로.
+   화면 자체는 sw.js가 담아 둠 */
+let offline = false, saved = new Set(), FULL = {kids: [], songs: []}, cutQ = null;
+const songBox = () => caches.open("gwp-songs");
+const boxKey = (kind, id) => `~${kind}/${encodeURIComponent(id)}`;
+async function readSaved(){
+  try { saved = new Set((await (await songBox()).keys()).map(r => r.url.split("/~song/")[1]).filter(Boolean).map(decodeURIComponent)); } catch {}
+}
+async function boxUrl(kind, id){  // 담아 둔 파일 → 바로 틀 수 있는 주소
+  try { const r = await (await songBox()).match(boxKey(kind, id)); return r ? URL.createObjectURL(await r.blob()) : null; } catch { return null; }
+}
+const localSong = s => saved.has(s.id) ? boxUrl("song", s.id) : null;
+const localCov = {};
+const localCover = id => localCov[id] ??= boxUrl("cover", id);
+function showTree(){
+  setTree(FULL);
+  if(!offline) return;
+  const fresh = FRESH, cut = n => ({...n, songs: n.songs.filter(s => saved.has(s.id)), kids: n.kids.map(cut).filter(k => k.songs.length || k.kids.length)});
+  setTree(cut(FULL)); FRESH = fresh;  // 흰 점(최근 신곡)은 전체 기준 그대로
+}
+async function netOk(){  // 연결 표시는 떠 있어도 실제로는 안 되는 때가 있어 작은 파일로 직접 물어봄
+  if(!navigator.onLine) return false;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+  try { return (await fetch("favicon-32.png?t=" + Date.now(), {cache: "no-store", signal: ac.signal})).ok; } catch { return false; } finally { clearTimeout(t); }
+}
+function swapQueue(list){  // 재생목록만 바꾸고 지금 곡·섞어 듣기에서 들은 기록은 그대로
+  const id = song()?.id, h = heard();
+  queue = list; cur = list.findIndex(s => s.id === id); shufNext = -1;
+  heardSet = h; heardKey = qName + "|" + queue.length;
+}
+function goOffline(){
+  if(offline || !saved.size || !$("app")) return;
+  offline = true; showTree();
+  if(song()){ const all = queue; swapQueue(queue.filter(s => s.id === song().id || s.id === pre?.id || saved.has(s.id))); cutQ = {all, cut: queue}; }
+  render(); if(song()) prefetchNext();
+}
+async function goOnline(){
+  if(!offline || !(await netOk()) || !offline) return;
+  offline = false; showTree();
+  if(cutQ && queue === cutQ.cut && cutQ.all.some(s => s.id === song()?.id)) swapQueue(cutQ.all);
+  cutQ = null; render(); if(song()) prefetchNext();
+  try { if(!(await token())) await login(true); await loadTree(); render(); } catch {}
+  syncRate();
+}
+const checkNet = () => { if(saved.size && !offline) netOk().then(ok => ok || goOffline()); };  // 곡을 못 받았을 때: 인터넷 탓이면 저장한 곡으로
+addEventListener("offline", goOffline); addEventListener("online", goOnline);
+
+let saving = null;  // 저장하는 중 {n 끝낸 곡, all 전체 곡, ac 멈추기}
+const seen = () => document.hidden ? new Promise(r => document.addEventListener("visibilitychange", r, {once: true})) : null;
+async function saveOne(s, ac){
+  for(let i = 0; ; i++){
+    try {
+      const r = await fetch(await streamUrl(s), {signal: ac.signal});
+      if(!r.ok){ delete urls[s.id]; throw new Error("곡을 받지 못했어요"); }
+      const box = await songBox();
+      await box.put(boxKey("song", s.id), r);
+      saved.add(s.id);
+      try { const u = await coverOf(s), c = u && await fetch(u, {signal: ac.signal, cache: "no-store"});  /* 화면에 띄우며 브라우저가 담아 둔 그림은 꺼내 쓸 수 없어 새로 받음 */ if(c?.ok){ await box.put(boxKey("cover", s.id), c); delete localCov[s.id]; } } catch {}
+      return;
+    } catch(e){
+      if(ac.signal.aborted || e.name === "QuotaExceededError" || e.login || i >= 3) throw e;
+      await seen(); await new Promise(r => setTimeout(r, 2000));  // 폰을 잠가 끊겼으면 다시 열었을 때 그 곡부터
+    }
+  }
+}
+async function saveSongs(list){
+  list = list.filter(s => !saved.has(s.id)); if(saving || !list.length) return;
+  const job = saving = {n: 0, all: list.length, ac: new AbortController()}; paintSave();
+  navigator.storage?.persist?.().catch(() => {});  // 폰이 마음대로 지우지 않게 부탁
+  try { for(const s of list){ await saveOne(s, job.ac); job.n++; paintSave(); } }
+  catch(e){ if(!job.ac.signal.aborted) toast(e.name === "QuotaExceededError" ? "폰 저장 공간이 모자라요" : "저장하다 끊겼어요 — 다시 눌러 주세요"); }
+  saving = null; paintSave();
+}
+async function dropSaved(ids){
+  if(!ids.length) return;
+  try { const box = await songBox(); for(const id of ids){ await box.delete(boxKey("song", id)); await box.delete(boxKey("cover", id)); saved.delete(id); delete localCov[id]; } } catch {}
+  paintSave();
 }
 function setTree(t){
   ROOT = t;
@@ -549,6 +632,7 @@ const CHECK_FILE = "/me/drive/special/approot:/" + encodeURIComponent("확인필
 const RATE_FILE = "/me/drive/special/approot:/" + encodeURIComponent("평가.json") + ":/content";
 let rateT = 0, rateBusy = false, rateErr = 0;  // rateErr: 저장 실패 알림은 한 번만
 async function syncRate(){
+  if(offline) return;
   if(rateBusy){ clearTimeout(rateT); rateT = setTimeout(syncRate, 1500); return; }
   rateBusy = true;
   try {
@@ -603,6 +687,12 @@ async function prefetchNext(){
                                      : (cur + 1) % queue.length;
   const t = nf ? nf.songs[0] : queue[n];
   try {
+    if(saved.has(t.id) && t.id !== cid && t.z <= 25e6){  // 폰에 저장한 곡은 받을 것 없이 바로 준비(12-26)
+      if(pre?.id === t.id){ preSt = "r"; return; }
+      const l = await localSong(t);
+      if(my !== preSeq){ if(l) URL.revokeObjectURL(l); return; }
+      if(l){ preAbort?.abort(); preWant = null; if(pre) URL.revokeObjectURL(pre.url); pre = {id: t.id, url: l}; preSt = "r"; return; }
+    }
     const u = await streamUrl(t);
     const o = new URL(u).origin;
     if(!preconn.has(o)){ preconn.add(o); const l = document.createElement("link"); l.rel = "preconnect"; l.href = o; l.crossOrigin = ""; document.head.append(l); }
@@ -613,7 +703,7 @@ async function prefetchNext(){
     if(!(t.z ? t.z <= 25e6 : t.d > 0 && t.d <= 900)){ preSt = "n"; return; }
     if(pre?.id === t.id){ preSt = "r"; return; }
     preWant = {id: t.id, u, for: cid}; preSt = "w";
-  } catch { if(my === preSeq){ preSt = "x"; preAt = Date.now(); } }  // 주소를 못 받음 → 15초 뒤 다시(timeupdate)
+  } catch { if(my === preSeq){ preSt = "x"; preAt = Date.now(); checkNet(); } }  // 주소를 못 받음 → 15초 뒤 다시(timeupdate)
 }
 async function prefetchBlob(w){
   preAbort?.abort();  // 받던 게 있으면 끊음(셔플을 바꿔 다음 곡이 달라졌을 때 — 늦게 끝난 옛 파일이 새 파일을 덮지 않게)
@@ -625,7 +715,7 @@ async function prefetchBlob(w){
     const b = await r.blob();
     if(ac.signal.aborted || song()?.id === w.id) return;  // 받는 사이에 곡이 바뀌었으면 버림
     pre = {id: w.id, url: URL.createObjectURL(b)}; preSt = "r";
-  } catch { if(!ac.signal.aborted){ preSt = "x"; preAt = Date.now(); } }  // 인터넷 문제로 못 받음 → 15초 뒤 다시(timeupdate)
+  } catch { if(!ac.signal.aborted){ preSt = "x"; preAt = Date.now(); checkNet(); } }  // 인터넷 문제로 못 받음 → 15초 뒤 다시(timeupdate)
 }
 let pre = null, curBlob = null;  // 미리 받아 둔 다음 곡 {id, url}, 지금 틀고 있는 미리 받은 파일 주소
 let preWant = null, preAbort = null;  // 받으려고 기다리는 다음 곡 {id, u, for 지금 곡}, 받는 중인 요청
@@ -709,10 +799,10 @@ async function start(i, autoplay = true){
   loading = true;
   try {
     // 미리 통째로 받아 둔 다음 곡이면 그 파일로(누르자마자 재생, 11-17 회장), 아니면 주소로. 잠금 중에도 씀(11-19 되돌림)
-    const pb = pre && pre.id === s.id ? pre.url : null;
-    if(pb) pre = null;
+    let pb = pre && pre.id === s.id ? pre.url : null;
+    if(pb) pre = null; else pb = await localSong(s);  // 폰에 저장한 곡(12-26)
     const u = pb || await streamUrl(s);
-    if(my !== startSeq) return;
+    if(my !== startSeq){ if(pb) URL.revokeObjectURL(pb); return; }
     const old = curBlob;
     audio.src = u;
     posState();
@@ -727,7 +817,7 @@ async function start(i, autoplay = true){
     if(e.login) return showGate(e.message);
     if(my !== startSeq) return;  // 빨리 넘기면 앞 곡 재생이 끊기며 나는 'The operation was aborted' — 알릴 일 아님(11-17)
     // 지금 곡에서 나는 AbortError = 소리 나기 전에 멈춘 것. 알리진 않되 아래 '다음 곡 준비'는 해야 함(11-19: 여기서 return해 그 곡 동안 다음 곡을 안 받았고, 그 전환이 잠금 중 무음이 됨)
-    if(e.name !== "AbortError"){ toast(e.name === "NotAllowedError" ? "재생 버튼을 한 번 더 눌러 주세요" : errMsg(e, "곡을 불러오지 못했어요 — 다시 눌러 주세요")); if(diagCur?.at === t0){ diagCur.er ??= e.name || "e"; diagSave(); } }
+    if(e.name !== "AbortError"){ checkNet(); toast(e.name === "NotAllowedError" ? "재생 버튼을 한 번 더 눌러 주세요" : errMsg(e, "곡을 불러오지 못했어요 — 다시 눌러 주세요")); if(diagCur?.at === t0){ diagCur.er ??= e.name || "e"; diagSave(); } }
   } finally { loading = false; syncPlay(); }
   mediaMeta(); saveState();
   if(my === startSeq) prefetchNext();
@@ -813,6 +903,7 @@ audio.addEventListener("error", () => { if(audio.src) { urlsAt = 0; keepOff(); i
 const covers = {}, coverMiss = {};
 let coverTimer = 0;
 async function coverOf(s){
+  if(offline){ const l = saved.has(s.id) && await localCover(s.id); return l ? covers[s.id] = l : ""; }
   if(covers[s.id]) return covers[s.id];
   if(Date.now() - (coverMiss[s.id] || 0) < 60e3) return "";
   coverMiss[s.id] = Date.now();
@@ -851,7 +942,7 @@ const I = {
   shuf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6C14.3 16 15.5 17 17.5 17H21M18 14l3 3-3 3M3 17h3.5c1.3 0 2.2-.4 3-1.2M14 8.2c.8-.8 1.7-1.2 3.5-1.2H21M18 4l3 3-3 3"/></svg>',
   rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.5" r="1.7"/></svg>',
-  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>',
   note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
   folder: '<svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9a1.5 1.5 0 0 0-1.5-1.5h-7.8L9.8 5H4.5A1.5 1.5 0 0 0 3 6.5z"/></svg>',
@@ -921,7 +1012,7 @@ function fullScreen(){
   const s = song(), wide = isWide();
   if(!s) return wide ? `<div class="full"><div class="empty">폴더 옆 ▶를 누르면<br>그 폴더를 재생목록으로 틀어요.</div></div>` : "";
   return `<div class="full${full ? " open" : ""}" id="full"><div class="inner">${wide ? `<div class="hd" style="padding:6px 0 0"><span class="lab">Now Playing</span>${moreBtn()}</div>` : `<div class="grab"></div>
-    <div class="hd" style="padding:6px 0 0"><button class="ib" data-a="close" title="내리기">${I.down}</button><span class="lab">Now Playing</span>${moreBtn()}</div>`}${sleepMenu()}
+    <div class="hd" style="padding:6px 0 0"><button class="ib" data-a="close" title="내리기">${I.down}</button><span class="lab">Now Playing</span>${moreBtn()}</div>`}${saveMenu()}
     <div data-a="toggle" class="disc-wrap${shown ? " spin-on" : ""}${swipeIn ? " sw-in" : ""}" style="--sx:${swipeIn}"><div class="disc"><div class="rec"><i></i></div></div><div class="sleeve art cv">${I.note}</div></div>
     <div class="trow"><div><h2 class="ttl" title="${esc(s.t)}">${esc(s.t)}</h2>
     <div class="crumb meta">${I.folder}<span class="ttl">${esc(crumbOf(qName))} · ${cur + 1} / ${queue.length}</span></div></div>
@@ -937,28 +1028,34 @@ function fullScreen(){
     <div class="upnext"><div class="sub"><span>재생목록</span><span>${cur + 1} / ${queue.length}</span></div>
       <div class="qlist" id="qlist">${qlistHtml()}</div></div></div></div>`;
 }
-// 수면 타이머(11-18 회장): 큰 화면 오른쪽 위 점 세 개 → 반달 '수면 타이머' 5·15·30·60분. 시간이 되면 멈춤
-let sleepAt = 0, sleepT = 0;
-const moreBtn = () => `<button class="ib more${sleepAt ? " on" : ""}" data-a="more" title="더보기" aria-haspopup="true">${I.more}</button>`;
-const sleepLeft = () => { const t = Math.max(0, Math.ceil((sleepAt - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };  // 남은 시간 5:00부터 1초씩
-function sleepMenu(){
-  return `<div class="smenu" id="smenu" role="menu"><div class="sh" aria-label="수면 타이머">${sleepAt ? `<small id="sleft">${sleepLeft()}</small>` : I.moon}</div>
-    ${[5, 15, 30, 60].map(m => `<button data-sleep="${m}" role="menuitem">${m}분</button>`).join("")}${sleepAt ? `<button data-sleep="0" role="menuitem" class="off">끄기</button>` : ""}</div>`;
+// 폰에 저장(12-26 회장 — 안 쓰던 수면 타이머 자리): 큰 화면 오른쪽 위 점 세 개 → 이 곡·재생목록 저장/지우기. 저장하는 동안 점 옆 흰 점
+const moreBtn = () => `<button class="ib more${saving ? " on" : ""}" data-a="more" title="더보기" aria-haspopup="true">${I.more}</button>`;
+const mb = l => { const v = l.reduce((a, s) => a + (s.z || 0), 0) / 1e6; return v >= 1000 ? (v / 1000).toFixed(1) + "GB" : Math.max(1, Math.round(v)) + "MB"; };
+function saveMenuIn(){
+  const s = song(), left = queue.filter(x => !saved.has(x.id)), has = queue.length - left.length;
+  const item = (k, t, r = "", c = "") => `<button data-save="${k}" role="menuitem" class="${c}">${t}${r ? `<small>${r}</small>` : ""}</button>`;
+  return `<div class="sh" aria-label="폰에 저장">${I.save}${saving ? `<small>${saving.n} / ${saving.all}</small>` : ""}</div>`
+    + (saving ? item("stop", "멈추기") : (offline || saved.has(s.id) ? "" : item("one", "이 곡 저장", mb([s]))) + (!offline && queue.length > 1 && left.length ? item("list", "재생목록 저장", `${left.length}곡 · ${mb(left)}`) : ""))
+    + (saving ? "" : (saved.has(s.id) ? item("delone", "이 곡 지우기", "", "off") : "") + (has > 1 ? item("dellist", `저장한 ${has}곡 지우기`, "", "off") : ""));
 }
-function setSleep(m){
-  clearTimeout(sleepT); sleepAt = m ? Date.now() + m * 60000 : 0;
-  if(m) sleepT = setTimeout(sleepCheck, m * 60000 + 500);
-  document.querySelectorAll(".ib.more").forEach(b => b.classList.toggle("on", !!sleepAt));  // 켜고 끌 때 알림 없음(11-18 회장 — 점 옆 흰 점으로 충분)
+const saveMenu = () => `<div class="smenu" id="smenu" role="menu">${saveMenuIn()}</div>`;
+function paintSave(){
+  document.querySelectorAll(".ib.more").forEach(b => b.classList.toggle("on", !!saving));
+  const m = $("smenu"); if(m && song()) m.innerHTML = saveMenuIn();
 }
-function sleepCheck(){ if(sleepAt && Date.now() >= sleepAt){ sleepAt = 0; clearTimeout(sleepT); audio.pause(); document.querySelectorAll(".ib.more").forEach(b => b.classList.remove("on")); } }
-audio.addEventListener("timeupdate", sleepCheck);
-setInterval(() => { const l = $("sleft"); if(l && sleepAt && $("smenu")?.classList.contains("open")) l.textContent = sleepLeft(); }, 250);  // 메뉴 열려 있을 때 남은 시간 실시간  // 화면이 꺼져 타이머가 늦어도 재생 중엔 이걸로 멈춤
 document.addEventListener("click", e => {
   const m = $("smenu"); if(!m) return;
-  const b = e.target.closest("[data-sleep]");
-  if(b){ setSleep(+b.dataset.sleep); m.classList.remove("open"); return; }
-  if(e.target.closest('[data-a="more"]')){ if(m.classList.contains("open")) return m.classList.remove("open");  // 한 번 더 누르면 닫힘
-    m.outerHTML = sleepMenu(); $("smenu").classList.add("open"); return; }  // 열 때마다 남은 시간 새로
+  const k = e.target.closest("[data-save]")?.dataset.save;
+  if(k){
+    const s = song(), has = queue.filter(x => saved.has(x.id));
+    if(k === "one") saveSongs([s]);
+    if(k === "list") saveSongs(queue);
+    if(k === "stop") saving?.ac.abort();
+    if(k === "delone") dropSaved([s.id]);
+    if(k === "dellist" && confirm(`폰에 저장한 ${has.length}곡을 지울까요?`)) dropSaved(has.map(x => x.id));
+    return;
+  }
+  if(e.target.closest('[data-a="more"]')){ if(!m.classList.contains("open")) paintSave(); m.classList.toggle("open"); return; }  // 한 번 더 누르면 닫힘
   if(!e.target.closest("#smenu")) m.classList.remove("open");
 }, true);  // 캡처: 버튼 클릭은 bind()에서 stopPropagation 되므로
 function volHtml(){
@@ -1037,6 +1134,7 @@ let newOpen = false;
 const covAll = {}, covAsk = {}, COV_TTL = 30 * 60e3;  // OneDrive 표지 주소는 임시라 오래 들고 있으면 막혀 깨진 그림이 됨(12-09) → 30분 지나면 새로 받음
 const covFresh = id => covAll[id]?.medium && Date.now() - covAll[id].at < COV_TTL;
 function thumbsOf(s){  // 폴더 하나 = OneDrive 한 번, 작은·중간 표지 주소 둘 다 담아 둠
+  if(offline) return Promise.resolve(saved.has(s.id) ? localCover(s.id) : null).then(u => u ? {small: {url: u}, medium: {url: u}} : {});
   if(covFresh(s.id)) return Promise.resolve(covAll[s.id]);
   const p = s.path || "";
   if(!(Date.now() - (covAsk[p]?.at || 0) < COV_TTL)) covAsk[p] = {at: Date.now(), pr: children(`/me/drive/root:/${enc(p ? MUSIC + "/" + p : MUSIC)}:/children?$top=999&$select=id&$expand=thumbnails`)
@@ -1205,6 +1303,7 @@ function closeFull(){
   go();  // CD를 먼저 넣느라 0.24초 멈추던 단계는 뺌(11-23, CD 없음)
 }
 async function reload(){
+  if(offline){ await goOnline(); if(offline) toast("인터넷에 연결되어 있지 않아요"); return; }
   // 11-18 회장(B안): 올라간 Player가 지금 것과 다르면 앱째로 새로고침, 같으면 목록만(음악 안 끊김)
   try { const h = await (await fetch(location.pathname, {cache: "reload"})).text();
     if(![document.querySelector("style"), document.querySelector("script:not([src])")].every(x => h.includes(x.textContent))) return location.reload();
@@ -1284,7 +1383,7 @@ function bind(){
     if(a === "rep"){ rep = (rep + 1) % 3; ls.set("rep", rep); if(!shuf) prefetchNext(); el.title = ["반복", "목록 반복", "한 곡 반복"][rep]; el.classList.toggle("one", rep === 2); return el.classList.toggle("on", rep > 0); }
     if(a === "open") return el._dragged ? undefined : openFull();  // 끌어 올린 뒤 따라오는 클릭은 무시
     if(a === "close") return closeFull();
-    if(a === "more") return;  // 수면 타이머 메뉴는 아래 document 클릭에서
+    if(a === "more") return;  // 폰에 저장 메뉴는 위 document 클릭에서
     if(a === "reload") return reload();
     if(a === "logout") return confirm("로그아웃할까요? 다음에 다시 Microsoft 로그인이 필요해요.") && logout();
   });
@@ -1391,7 +1490,11 @@ function showGate(msg){
   if($("go2")) $("go2").onclick = async () => location.replace(await authUrl(false));  // 예전 방식(창 없이 이 화면에서)
 }
 async function boot(){
+  navigator.serviceWorker?.register("sw.js").catch(() => {});  // 데이터 없이도 화면이 열리게(sw.js)
+  await readSaved();
+  offline = saved.size > 0 && !!ls.get("tree", null) && !(await netOk());  // 끊겨 있으면 로그인 없이 저장한 곡으로 엶
   const back = location.search.includes("code=") || location.search.includes("error=");
+  if(!offline){
   if(ls.get("tok", null) && ls.get("scopev", 1) < SCOPE_V){ ls.del("tok"); ls.set("needScope", true); }  // 권한이 늘어서(전용 폴더 쓰기) 한 번 다시 로그인
   try { await finishLogin(); } catch(e){ return showGate(e.message === "silent" ? "" : e.message); }
   // 로그인이 끝났으면(하루 지남) 버튼 없이 조용히 다시 로그인 — 방금 돌아온 길이면 다시 하지 않음(무한 반복 방지)
@@ -1399,13 +1502,14 @@ async function boot(){
   if(!back && CLIENT_ID && !(await token()) && ls.get("was", false) && !(await login(true))) return showGate("하루가 지나 다시 로그인이 필요해요.");
   if(!ls.get("tok", null)) return showGate(ls.get("needScope", false) ? "따봉·싫어요를 저장하려고 권한이 하나 늘었어요(Player 전용 폴더에만 쓰기). 한 번만 다시 로그인해 주세요." : "");
   ls.del("needScope");
+  }
   shuf = ls.get("shuf", false); rep = +ls.get("rep", 0) || 0;  // 예전 true(켜짐)는 1
   $("root").innerHTML = `<div class="app" id="app"></div>`;
   const cached = ls.get("tree", null);
-  if(cached){ setTree(cached); }
-  busy = true; render();
-  try { await loadTree(); }
-  catch(e){ if(e.login) return showGate(e.message); toast(errMsg(e, "목록을 불러오지 못했어요 — 인터넷 연결을 확인해 주세요")); }
+  if(cached){ FULL = cached; showTree(); }
+  busy = !offline; render();
+  try { if(!offline) await loadTree(); }
+  catch(e){ if(e.login) return showGate(e.message); if(saved.size && cached && !(await netOk())){ offline = true; showTree(); } else toast(errMsg(e, "목록을 불러오지 못했어요 — 인터넷 연결을 확인해 주세요")); }
   busy = false;
   // 지난번 듣던 곡을 미니 플레이어에 다시 올려 둠(자동 재생은 안 함)
   const last = ls.get("last", null);
@@ -1416,9 +1520,9 @@ async function boot(){
   render(); mediaMeta();
   syncRate();
   matchMedia("(min-width: 820px)").addEventListener("change", render);
-  setInterval(() => { if(!playing()) loadTree().then(render).catch(() => {}); }, 45 * 60000);  // 재생 주소가 1시간이라 쉬는 동안 새로 받음
+  setInterval(() => { if(!playing() && !offline) loadTree().then(render).catch(() => {}); }, 45 * 60000);  // 재생 주소가 1시간이라 쉬는 동안 새로 받음
   addEventListener("pagehide", saveState);
-  document.addEventListener("visibilitychange", () => { if(!document.hidden){ if(diagCur) diagCur.v = 1; diagLater(); syncRate(); } });  // 앱으로 돌아오면 평가 다시 맞춤(다음 곡 미리 받기는 곡 시작 때 한 번이면 됨 — 여기서 또 부르면 셔플이 새 곡을 뽑아 또 받음)
+  document.addEventListener("visibilitychange", () => { if(!document.hidden){ if(diagCur) diagCur.v = 1; diagLater(); offline ? goOnline() : syncRate(); } });  // 앱으로 돌아오면 평가 다시 맞춤(다음 곡 미리 받기는 곡 시작 때 한 번이면 됨 — 여기서 또 부르면 셔플이 새 곡을 뽑아 또 받음)
 }
 if(AUTH_CHILD) document.body.innerHTML = '<p style="color:#b4b4b0;font:14px Pretendard,sans-serif;text-align:center;margin-top:40vh">로그인했어요. 이 창은 닫혀요.</p>';
 else boot();
